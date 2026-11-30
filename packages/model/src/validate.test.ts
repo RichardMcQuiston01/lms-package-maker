@@ -187,3 +187,34 @@ describe('questions', () => {
     expect(validateCourseModel(courseWith([single], rule)).ok).toBe(true);
   });
 });
+
+describe('sequencing', () => {
+  const withSequencing = (sequencing: unknown): unknown => ({
+    ...(validCourse as Record<string, unknown>),
+    sequencing,
+  });
+
+  test('is optional, and accepts each mode', () => {
+    expect(validateCourseModel(validCourse).ok).toBe(true);
+    for (const mode of ['free', 'ordered', 'locked']) {
+      expect(validateCourseModel(withSequencing({ mode })).ok).toBe(true);
+    }
+  });
+
+  test('names what is wrong with an unknown mode or a non-object', () => {
+    const unknownMode = validateCourseModel(withSequencing({ mode: 'random' }));
+    expect(unknownMode.ok).toBe(false);
+    if (!unknownMode.ok) {
+      expect(unknownMode.errors.join('\n')).toContain(
+        'course.sequencing.mode must be one of free, ordered, locked, got random'
+      );
+    }
+    const notObject = validateCourseModel(withSequencing('ordered'));
+    expect(notObject.ok).toBe(false);
+    if (!notObject.ok) {
+      expect(notObject.errors.join('\n')).toContain(
+        'course.sequencing must be an object'
+      );
+    }
+  });
+});

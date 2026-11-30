@@ -30,14 +30,14 @@ HTML5 and SCORM 1.2 import today.
 
 ## M3 – Modern standards
 
-- [x] SCORM 2004 4th Edition export (single SCO, pass mark, no sequencing rules yet)
-- [ ] SCORM 2004 sequencing and navigation
+- [x] SCORM 2004 4th Edition export (single SCO by default, pass mark)
+- [x] SCORM 2004 sequencing and navigation (one SCO per module; free, ordered or locked; schema-checked, not yet run on a real LMS)
 - [x] xAPI (TinCan) export: statements and State API progress
 - [x] cmi5 export (one AU; launch, token fetch, launch data, statement rules)
 
 ## M4 – Distribution and extras
 
-- [x] AICC export (HACP, level 1, one AU; checked against a stand-in LMS only)
+- [x] AICC export (HACP, level 1, one AU; checked on SCORM Cloud and a stand-in LMS, not against the CMI001 text)
 - [x] Docker image (Dockerfile and compose; the image build is not yet run in CI)
 - [ ] Electron app
 - [ ] Templates, themes, accessibility checks (WCAG 2.2 AA)

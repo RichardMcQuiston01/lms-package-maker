@@ -8,6 +8,7 @@ import {
   removeQuestion,
   replaceQuestion,
   setCompletion,
+  setSequencing,
   addPage,
   findModuleOfPage,
   movePage,
@@ -179,5 +180,16 @@ describe('question edits on a course', () => {
     });
     expect(next.completion).toEqual({ kind: 'passQuiz', minScorePercent: 80 });
     expect(course.completion).toEqual({ kind: 'viewAll' });
+  });
+
+  test('turns sequencing on and off without touching the original', () => {
+    const on = setSequencing(course, { mode: 'locked' });
+    expect(on.sequencing).toEqual({ mode: 'locked' });
+    expect(course.sequencing).toBeUndefined();
+    const changed = setSequencing(on, { mode: 'free' });
+    expect(changed.sequencing).toEqual({ mode: 'free' });
+    const off = setSequencing(changed, undefined);
+    expect('sequencing' in off).toBe(false);
+    expect(off.modules).toEqual(course.modules);
   });
 });

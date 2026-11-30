@@ -1,6 +1,7 @@
 import {
   validateCourseModel,
   type CourseModel,
+  type Module,
   type Result,
 } from '@richardmcquiston01/lms-package-maker-model';
 import { runtimeSource } from '@richardmcquiston01/lms-package-maker-runtime';
@@ -148,21 +149,8 @@ function renderPages(course: CourseModel): string {
   return sections.join('\n');
 }
 
-/**
- * Builds the static player: `index.html`, a stylesheet, the LMS runtime and
- * the player script. Standard-specific exporters add their own descriptor.
- */
-export function buildPlayerFiles(
-  course: CourseModel,
-  options: PlayerOptions = {}
-): Result<PlayerFiles> {
-  const errors: string[] = [
-    ...checkCourse(course),
-    ...checkAssetPaths(options.assets),
-  ];
-  if (errors.length > 0) {
-    return { ok: false, errors };
-  }
+/** Renders the page of the player for `course`; the course was checked already. */
+function renderPlayerPage(course: CourseModel, options: PlayerOptions): string {
   const config: PlayerConfig = {
     title: course.title,
     pages: course.modules.flatMap((courseModule) =>
@@ -189,7 +177,7 @@ export function buildPlayerFiles(
     options.cmi5 === true || options.exitButton === true
       ? '\n<button type="button" data-action="exit">Exit course</button>'
       : '';
-  const html = `<!doctype html>
+  return `<!doctype html>
 <html lang="${escapeHtml(course.language)}">
 <head>
 <meta charset="utf-8">
@@ -219,8 +207,11 @@ ${renderPages(course)}
 </body>
 </html>
 `;
+}
+
+/** The files every page of the player shares, plus uploaded media. */
+function sharedFiles(options: PlayerOptions): PlayerFiles {
   const files: PlayerFiles = new Map<string, Uint8Array>([
-    [PLAYER_ENTRY_PATH, encoder.encode(html)],
     ['assets/player.css', encoder.encode(playerCss)],
     ['assets/runtime.js', encoder.encode(runtimeSource)],
     ['assets/player.js', encoder.encode(playerClientSource)],
@@ -228,5 +219,91 @@ ${renderPages(course)}
   for (const [path, bytes] of options.assets ?? []) {
     files.set(path, bytes);
   }
+  return files;
+}
+
+/**
+ * Builds the static player: `index.html`, a stylesheet, the LMS runtime and
+ * the player script. Standard-specific exporters add their own descriptor.
+ */
+export function buildPlayerFiles(
+  course: CourseModel,
+  options: PlayerOptions = {}
+): Result<PlayerFiles> {
+  const errors: string[] = [
+    ...checkCourse(course),
+    ...checkAssetPaths(options.assets),
+  ];
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
+  const files: PlayerFiles = sharedFiles(options);
+  files.set(
+    PLAYER_ENTRY_PATH,
+    encoder.encode(renderPlayerPage(course, options))
+  );
+  return { ok: true, value: files };
+}
+
+/** Relative path of the page that launches module number `moduleIndex` (0-based). */
+export function modulePagePath(moduleIndex: number): string {
+  return `module-${moduleIndex + 1}.html`;
+}
+
+/**
+ * The course as the player of one module sees it: only that module, finished
+ * by its own rule. A module with questions in a pass-the-quiz course is
+ * finished by passing its questions at the course's pass mark; every other
+ * module is finished by viewing all of its pages.
+ */
+export function moduleSlice(
+  course: CourseModel,
+  moduleIndex: number
+): CourseModel {
+  const courseModule: Module | undefined = course.modules[moduleIndex];
+  if (courseModule === undefined) {
+    throw new Error(
+      `the course has no module number ${moduleIndex + 1}; it has ${course.modules.length}`
+    );
+  }
+  const hasQuestions: boolean = courseModule.pages.some(
+    (page): boolean => (page.questions?.length ?? 0) > 0
+  );
+  const { sequencing: _unused, ...rest } = course;
+  return {
+    ...rest,
+    modules: [courseModule],
+    completion:
+      course.completion.kind === 'passQuiz' && hasQuestions
+        ? course.completion
+        : { kind: 'viewAll' },
+  };
+}
+
+/**
+ * Builds the player as one page per module (`module-1.html`, ...) that share
+ * one set of stylesheet, runtime and script files, for a standard that
+ * launches each module as its own unit. Each page reports on its own module.
+ */
+export function buildModulePlayerFiles(
+  course: CourseModel,
+  options: PlayerOptions = {}
+): Result<PlayerFiles> {
+  const errors: string[] = [
+    ...checkCourse(course),
+    ...checkAssetPaths(options.assets),
+  ];
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
+  const files: PlayerFiles = sharedFiles(options);
+  course.modules.forEach((_module, moduleIndex: number): void => {
+    files.set(
+      modulePagePath(moduleIndex),
+      encoder.encode(
+        renderPlayerPage(moduleSlice(course, moduleIndex), options)
+      )
+    );
+  });
   return { ok: true, value: files };
 }

@@ -95,7 +95,8 @@ export interface Opened2004Package {
 export async function openWithScorm2004Host(
   browser: Browser,
   files: PackageFiles,
-  seed: Record<string, string>
+  seed: Record<string, string>,
+  entry: string = 'index.html'
 ): Promise<Opened2004Package> {
   const page: Page = await browser.newPage();
   const problems: string[] = [];
@@ -108,7 +109,7 @@ export async function openWithScorm2004Host(
     problems.push(error.message);
   });
   const seedAttribute: string = JSON.stringify(seed).replace(/"/g, '&quot;');
-  const host = `<script data-seed="${seedAttribute}">${HOST_SCRIPT}</script><iframe id="f" src="/index.html" width="900" height="600"></iframe>`;
+  const host = `<script data-seed="${seedAttribute}">${HOST_SCRIPT}</script><iframe id="f" src="/${entry}" width="900" height="600"></iframe>`;
   await serve(page, host, files);
   await page.goto(HOST_URL);
   await page.frameLocator('#f').locator('[data-action="next"]').waitFor();

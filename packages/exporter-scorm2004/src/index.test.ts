@@ -278,3 +278,190 @@ describe('Exit button', () => {
     }
   });
 });
+
+describe('sequencing: one SCO per module', () => {
+  const question = (id: string, points: number) => ({
+    id,
+    kind: 'single' as const,
+    prompt: `Pick one (${id})`,
+    choices: [
+      { id: 'a', text: 'A' },
+      { id: 'b', text: 'B' },
+    ],
+    correctChoiceIds: ['a'],
+    points,
+  });
+  const threeModules: CourseModel = {
+    ...course,
+    modules: [
+      {
+        id: 'm1',
+        title: 'Intro <1>',
+        pages: [{ id: 'p1', title: 'Hi', html: '<p>Hi</p>' }],
+      },
+      {
+        id: 'm2',
+        title: 'Quiz one',
+        pages: [
+          {
+            id: 'p2',
+            title: 'Q1',
+            html: '<p>Q</p>',
+            questions: [question('q1', 1)],
+          },
+        ],
+      },
+      {
+        id: 'm3',
+        title: 'Quiz two',
+        pages: [
+          {
+            id: 'p3',
+            title: 'Q2',
+            html: '<p>Q</p>',
+            questions: [question('q2', 3)],
+          },
+        ],
+      },
+    ],
+  };
+  const sequenced = (
+    mode: 'free' | 'ordered' | 'locked',
+    base: CourseModel = threeModules
+  ): CourseModel => ({ ...base, sequencing: { mode } });
+  const scored: CourseModel = {
+    ...threeModules,
+    completion: { kind: 'passQuiz', minScorePercent: 75 },
+  };
+  const manifestOf = (courseModel: CourseModel): string =>
+    buildScorm2004Manifest(courseModel);
+  const count = (text: string, part: string): number =>
+    text.split(part).length - 1;
+
+  test('every mode and completion rule gives a manifest the schemas accept', async () => {
+    for (const mode of ['free', 'ordered', 'locked'] as const) {
+      for (const base of [threeModules, scored]) {
+        expect(await validate(manifestOf(sequenced(mode, base)))).toEqual([]);
+      }
+    }
+  });
+
+  test('has one SCO per module, sharing one asset resource', () => {
+    const manifest: string = manifestOf(sequenced('free'));
+    expect(count(manifest, '<item ')).toBe(3);
+    expect(count(manifest, 'adlcp:scormType="sco"')).toBe(3);
+    expect(count(manifest, 'adlcp:scormType="asset"')).toBe(1);
+    for (const entry of ['module-1.html', 'module-2.html', 'module-3.html']) {
+      expect(manifest).toContain(`href="${entry}"`);
+    }
+    expect(manifest).not.toContain('href="index.html"');
+    expect(manifest).toContain('<title>Intro &lt;1&gt;</title>');
+    expect(count(manifest, '<dependency identifierref=')).toBe(3);
+  });
+
+  test('the modes set the control mode on the course', () => {
+    expect(manifestOf(sequenced('free'))).toContain(
+      '<imsss:controlMode choice="true" choiceExit="true" flow="true"/>'
+    );
+    expect(manifestOf(sequenced('locked'))).toContain(
+      '<imsss:controlMode choice="true" choiceExit="true" flow="true"/>'
+    );
+    expect(manifestOf(sequenced('ordered'))).toContain(
+      '<imsss:controlMode choice="false" choiceExit="true" flow="true"/>'
+    );
+  });
+
+  test('only locked stops forward traversal, on every module but the last', () => {
+    const lockedManifest: string = manifestOf(sequenced('locked'));
+    expect(count(lockedManifest, 'action="stopForwardTraversal"')).toBe(2);
+    expect(count(lockedManifest, 'condition="completed" operator="not"')).toBe(
+      2
+    );
+    // The last item carries no rule: it is where the learner ends up.
+    const lastItem: string = lockedManifest.slice(
+      lockedManifest.indexOf('<item identifier="ITEM-1_weird_id___more-3"')
+    );
+    expect(lastItem.split('</item>')[0]).not.toContain('sequencingRules');
+    for (const mode of ['free', 'ordered'] as const) {
+      expect(manifestOf(sequenced(mode))).not.toContain('stopForwardTraversal');
+    }
+  });
+
+  test('a pass mark goes on the course, and module scores roll up by points', () => {
+    const manifest: string = manifestOf(sequenced('free', scored));
+    // 1 point and 3 points of 4 in total; the module without questions weighs nothing.
+    expect(manifest).toContain('objectiveMeasureWeight="0"');
+    expect(manifest).toContain('objectiveMeasureWeight="0.25"');
+    expect(manifest).toContain('objectiveMeasureWeight="0.75"');
+    expect(count(manifest, 'minNormalizedMeasure>0.75<')).toBe(1);
+    const afterItems: string = manifest.slice(manifest.lastIndexOf('</item>'));
+    expect(afterItems).toContain('minNormalizedMeasure>0.75<');
+  });
+
+  test('a view-all course has no pass mark and no weights', () => {
+    const manifest: string = manifestOf(sequenced('free'));
+    expect(manifest).not.toContain('minNormalizedMeasure');
+    expect(manifest).not.toContain('objectiveMeasureWeight');
+  });
+
+  test('writes a page per module and no index.html, and lists every file', () => {
+    const result = scorm2004Exporter.export(sequenced('locked', scored));
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    expect(result.value.has('index.html')).toBe(false);
+    const manifest: string = new TextDecoder().decode(
+      result.value.get('imsmanifest.xml')
+    );
+    for (const name of result.value.keys()) {
+      if (
+        name !== 'imsmanifest.xml' &&
+        !name.endsWith('.xsd') &&
+        !name.endsWith('.dtd')
+      ) {
+        expect(manifest).toContain(`<file href="${name}"/>`);
+      }
+    }
+    const decode = (name: string): string =>
+      new TextDecoder().decode(result.value.get(name));
+    // The module without questions finishes by viewing; the others by passing.
+    expect(decode('module-1.html')).toContain('"completion":"viewAll"');
+    expect(decode('module-2.html')).toContain('"completion":"passQuiz"');
+    expect(decode('module-2.html')).toContain('"passPercent":75');
+    expect(decode('module-3.html')).toContain('"completion":"passQuiz"');
+    expect(decode('module-2.html')).toContain('data-action="exit"');
+    expect(decode('module-2.html')).toContain('"runtimeApi":"scorm2004"');
+    // Each page holds only its own module.
+    expect(decode('module-2.html')).toContain('Q1');
+    expect(decode('module-2.html')).not.toContain('Q2');
+  });
+
+  test('a course without sequencing is still one SCO', () => {
+    const result = scorm2004Exporter.export(threeModules);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.has('index.html')).toBe(true);
+      expect(result.value.has('module-1.html')).toBe(false);
+    }
+  });
+
+  test('an invalid sequencing mode is refused with a clear error', () => {
+    const result = scorm2004Exporter.export({
+      ...threeModules,
+      sequencing: { mode: 'random' as 'free' },
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.join('\n')).toContain('course.sequencing.mode');
+    }
+  });
+
+  test('the check is real: a rule action the schema does not know is rejected', async () => {
+    const broken: string = manifestOf(sequenced('locked')).replace(
+      'stopForwardTraversal',
+      'stopSideways'
+    );
+    expect((await validate(broken)).length).toBeGreaterThan(0);
+  });
+});

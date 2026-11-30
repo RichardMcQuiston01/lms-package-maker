@@ -10,6 +10,23 @@ export type CompletionRule =
   | { readonly kind: 'viewAll' }
   | { readonly kind: 'passQuiz'; readonly minScorePercent: number };
 
+/**
+ * How the learner may move between modules when the course is sequenced.
+ * - `free`: any module, in any order.
+ * - `ordered`: modules are reached one after another, in course order.
+ * - `locked`: any module, but nobody moves past a module that is not complete.
+ */
+export type SequencingMode = 'free' | 'ordered' | 'locked';
+
+/**
+ * Splits a course into one launchable unit per module, with rules for moving
+ * between them. Only standards that have sequencing (SCORM 2004) use it; the
+ * others still deliver the whole course as one unit.
+ */
+export interface CourseSequencing {
+  readonly mode: SequencingMode;
+}
+
 export interface Choice {
   readonly id: string;
   /** Plain text; it is escaped wherever it is shown. */
@@ -56,5 +73,7 @@ export interface CourseModel {
   readonly description: string;
   readonly language: string;
   readonly completion: CompletionRule;
+  /** Absent means one unit with no sequencing, the default. */
+  readonly sequencing?: CourseSequencing;
   readonly modules: readonly Module[];
 }
