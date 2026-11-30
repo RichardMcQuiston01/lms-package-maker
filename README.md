@@ -122,7 +122,22 @@ The SCORM 2004 (4th Edition) export has the same single-SCO shape as SCORM 1.2: 
 - Status is sent as `cmi.completion_status` and `cmi.success_status`. A pass sets both *completed* and *passed*; a fail sets *failed* and leaves completion *incomplete*, so the learner can retry. Every attempt is reported, as in SCORM 1.2.
 - Scores go to `cmi.score.raw`, `min`, `max` and `scaled`; progress goes to `cmi.progress_measure`; `session_time` is an ISO 8601 duration.
 - A pass mark is declared as the primary objective's minimum normalized measure (`imsss:minNormalizedMeasure`), the counterpart of `adlcp:masteryscore`. Success is then also derived from the scaled score by the LMS.
-- **No sequencing or navigation rules are used.** Pages are navigated inside the player.
+- **By default no sequencing or navigation rules are used.** The whole course is one SCO and pages are navigated inside the player.
+
+#### Sequencing: one SCO per module
+
+In the editor's *Sequencing (SCORM 2004)* panel you can instead deliver each module as its own SCO (`module-1.html`, `module-2.html`, ...), sharing one set of player files, with one of three rules for moving between them. Only the SCORM 2004 export uses this; the other formats still deliver one unit.
+
+| Setting | What the manifest says |
+| --- | --- |
+| Any order | `choice` and `flow` on: the learner picks any module from the LMS contents list |
+| In order | `choice` off, `flow` on: modules follow one another through the LMS Continue and Previous buttons |
+| Locked until complete | `choice` and `flow` on, plus a *stop forward traversal while not completed* rule on every module but the last, so nobody moves past an incomplete module |
+
+- Each module reports its own status, score, location and suspend data, so a learner resumes inside the module they left. The module page shows only that module's pages.
+- **Completion rule.** With *complete when every page has been viewed*, a module completes when its pages have all been viewed and the course completes when every module has (the LMS's default rollup). With *pass the quiz*, a module that has questions completes by passing them **at the course's pass mark**, so every quiz module must be passed; a module without questions completes by being viewed. A failed quiz leaves that module incomplete, which keeps the next module locked in *Locked until complete*.
+- **Course score.** With a pass mark, the course (the organization) carries it as its minimum normalized measure and each module's score rolls up weighted by its share of the course's points, so the course score is the points-weighted average of the module scores. Modules without questions weigh nothing.
+- **Status.** The manifest validates against the SCORM 2004 schemas, and the module pages are tested against the stand-in SCORM 2004 host. **No sequencing engine has run these rules yet**: the rule patterns follow common SCORM 2004 practice, but they are untested on a real LMS, and how an LMS draws its own Continue, Previous and contents controls is up to the LMS. Try a sequenced package on your LMS before relying on it.
 
 If an LMS offers both `API` and `API_1484_11`, each package uses the one it was built for.
 

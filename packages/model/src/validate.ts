@@ -5,6 +5,8 @@ import {
   type Result,
 } from './types.js';
 
+const SEQUENCING_MODES: readonly string[] = ['free', 'ordered', 'locked'];
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -52,6 +54,16 @@ export function validateCourseModel(input: unknown): Result<CourseModel> {
     errors.push(
       `course.completion.kind must be 'viewAll' or 'passQuiz', got ${String(completion['kind'])}`
     );
+  }
+  const sequencing: unknown = input['sequencing'];
+  if (sequencing !== undefined) {
+    if (!isRecord(sequencing)) {
+      errors.push('course.sequencing must be an object when present');
+    } else if (!SEQUENCING_MODES.includes(String(sequencing['mode']))) {
+      errors.push(
+        `course.sequencing.mode must be one of ${SEQUENCING_MODES.join(', ')}, got ${String(sequencing['mode'])}`
+      );
+    }
   }
   const seenQuestionIds = new Set<string>();
   let questionCount = 0;

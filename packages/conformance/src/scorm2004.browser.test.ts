@@ -55,7 +55,64 @@ function build(course: CourseModel): PackageFiles {
   return exported.value;
 }
 
+// Three modules, each its own SCO: an introduction and two quizzes (1 and 3 points).
+const choiceQuestion = (id: string, points: number) => ({
+  id,
+  kind: 'single' as const,
+  prompt: `Pick B (${id})`,
+  choices: [
+    { id: 'a', text: `Alpha ${id}` },
+    { id: 'b', text: `Bravo ${id}` },
+  ],
+  correctChoiceIds: ['b'],
+  points,
+});
+const sequencedCourse: CourseModel = {
+  modelVersion: 1,
+  id: 'sequenced-2004',
+  title: 'Sequenced Course',
+  description: '',
+  language: 'en',
+  completion: { kind: 'passQuiz', minScorePercent: 75 },
+  sequencing: { mode: 'locked' },
+  modules: [
+    {
+      id: 'intro',
+      title: 'Introduction',
+      pages: [
+        { id: 'i1', title: 'Welcome', html: '<p>Welcome</p>' },
+        { id: 'i2', title: 'Goals', html: '<p>Goals</p>' },
+      ],
+    },
+    {
+      id: 'first',
+      title: 'First quiz',
+      pages: [
+        {
+          id: 'f1',
+          title: 'Quiz one',
+          html: '<p>One</p>',
+          questions: [choiceQuestion('qa', 1)],
+        },
+      ],
+    },
+    {
+      id: 'second',
+      title: 'Second quiz',
+      pages: [
+        {
+          id: 's1',
+          title: 'Quiz two',
+          html: '<p>Two</p>',
+          questions: [choiceQuestion('qb', 3)],
+        },
+      ],
+    },
+  ],
+};
+
 const viewAllFiles: PackageFiles = build(sampleCourse);
+const sequencedFiles: PackageFiles = build(sequencedCourse);
 const quizFiles: PackageFiles = build(quizCourse);
 let browser: Browser | null = null;
 
@@ -268,6 +325,95 @@ describe('SCORM 2004 package against a strict SCORM 2004 host', () => {
       // the only refusal on record is the simulated one
       expect(await violations(page)).toHaveLength(1);
       expect((await violations(page))[0]).toContain('simulated');
+      await page.close();
+    },
+    60_000
+  );
+});
+
+describe('sequenced SCORM 2004 package: one SCO per module', () => {
+  testIf(reactiveLms !== null)(
+    'a module without questions completes after its own last page',
+    async () => {
+      const { page, problems } = await openWithScorm2004Host(
+        browser as Browser,
+        sequencedFiles,
+        {},
+        'module-1.html'
+      );
+      const frame: FrameLocator = page.frameLocator('#f');
+      expect(await frame.locator('.lpm-page').count()).toBe(2);
+      expect((await data(page))['cmi.completion_status']).toBe('incomplete');
+      await frame.locator('[data-action="next"]').click();
+      await leave(page);
+      const values = await data(page);
+      expect(values['cmi.completion_status']).toBe('completed');
+      expect(values['cmi.location']).toBe('i2');
+      expect(values['cmi.success_status'] ?? 'unknown').toBe('unknown');
+      expect(await violations(page)).toEqual([]);
+      expect(problems).toEqual([]);
+      await page.close();
+    },
+    60_000
+  );
+
+  testIf(reactiveLms !== null)(
+    'a quiz module shows only its own questions and reports its own score',
+    async () => {
+      const { page, problems } = await openWithScorm2004Host(
+        browser as Browser,
+        sequencedFiles,
+        {},
+        'module-3.html'
+      );
+      const frame: FrameLocator = page.frameLocator('#f');
+      expect(await frame.locator('.lpm-page').count()).toBe(1);
+      expect(await frame.getByLabel('Bravo qb').count()).toBe(1);
+      expect(await frame.getByLabel('Bravo qa').count()).toBe(0);
+      await frame.getByLabel('Alpha qb', { exact: true }).check();
+      await frame.getByRole('button', { name: 'Submit answers' }).click();
+      let values = await data(page);
+      // A failed quiz leaves the module incomplete, which keeps it locked.
+      expect(values['cmi.success_status']).toBe('failed');
+      expect(values['cmi.completion_status']).toBe('incomplete');
+      expect(values['cmi.score.scaled']).toBe('0');
+      await frame.getByRole('button', { name: 'Try again' }).click();
+      await frame.getByLabel('Bravo qb', { exact: true }).check();
+      await frame.getByRole('button', { name: 'Submit answers' }).click();
+      values = await data(page);
+      expect(values['cmi.success_status']).toBe('passed');
+      expect(values['cmi.completion_status']).toBe('completed');
+      expect(values['cmi.score.scaled']).toBe('1');
+      expect(await violations(page)).toEqual([]);
+      expect(problems).toEqual([]);
+      await page.close();
+    },
+    60_000
+  );
+
+  testIf(reactiveLms !== null)(
+    'a module resumes inside its own pages',
+    async () => {
+      const { page, problems } = await openWithScorm2004Host(
+        browser as Browser,
+        sequencedFiles,
+        {
+          'cmi.completion_status': 'incomplete',
+          'cmi.location': 'i2',
+          'cmi.suspend_data': 'v2;10;-;',
+          'cmi.entry': 'resume',
+        },
+        'module-1.html'
+      );
+      // The stored page is the second page of this module, not of the course.
+      expect(
+        await page
+          .frameLocator('#f')
+          .locator('.lpm-page:not([hidden]) h2')
+          .textContent()
+      ).toBe('Goals');
+      expect(await violations(page)).toEqual([]);
+      expect(problems).toEqual([]);
       await page.close();
     },
     60_000

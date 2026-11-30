@@ -23,6 +23,7 @@ import {
   removeQuestion,
   replaceQuestion,
   setCompletion,
+  setSequencing,
   findModuleOfPage,
   firstPage,
   moveModule,
@@ -38,6 +39,7 @@ import { insertAt } from '../lib/htmlSnippets';
 import { newQuestion } from '../lib/questionEdit';
 import { newClientId } from '../lib/ids';
 import { CompletionSettings } from './CompletionSettings';
+import { SequencingSettings } from './SequencingSettings';
 import { MediaPanel } from './MediaPanel';
 import { OutlinePanel, type OutlineActions } from './OutlinePanel';
 import { PagePanel } from './PagePanel';
@@ -305,6 +307,12 @@ export function CourseEditor({
           <CompletionSettings
             course={course}
             onChange={(rule): void => setCourse(setCompletion(course, rule))}
+          />
+          <SequencingSettings
+            course={course}
+            onChange={(sequencing): void =>
+              setCourse(setSequencing(course, sequencing))
+            }
           />
           <MediaPanel
             projectId={projectId}

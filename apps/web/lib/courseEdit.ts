@@ -2,6 +2,7 @@ import {
   QUESTION_LIMITS,
   type CompletionRule,
   type CourseModel,
+  type CourseSequencing,
   type Module,
   type Page,
   type Question,
@@ -270,6 +271,15 @@ export function setCompletion(
   completion: CompletionRule
 ): CourseModel {
   return { ...course, completion };
+}
+
+/** Turns sequencing on with this mode, or off (one unit, no rules) with undefined. */
+export function setSequencing(
+  course: CourseModel,
+  sequencing: CourseSequencing | undefined
+): CourseModel {
+  const { sequencing: _previous, ...rest } = course;
+  return sequencing === undefined ? rest : { ...rest, sequencing };
 }
 
 function withQuestions(
