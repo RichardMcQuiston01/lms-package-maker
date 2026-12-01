@@ -172,8 +172,8 @@ async function start(): Promise<void> {
     const feedback: HTMLElement | null =
       fieldset.querySelector('.lpm-feedback');
     if (feedback !== null) {
+      // A live region that stays in the page, so a screen reader announces the text.
       feedback.textContent = right ? 'Correct.' : 'Not quite.';
-      feedback.hidden = false;
     }
     const explanation: HTMLElement | null =
       fieldset.querySelector('.lpm-explanation');
@@ -195,11 +195,16 @@ async function start(): Promise<void> {
     );
     setLocked(fieldset, false);
     fieldset.classList.remove('is-correct', 'is-wrong');
-    queryAll<HTMLElement>('.lpm-feedback, .lpm-explanation', fieldset).forEach(
-      (element: HTMLElement): void => {
-        element.hidden = true;
-      }
-    );
+    const feedback: HTMLElement | null =
+      fieldset.querySelector('.lpm-feedback');
+    if (feedback !== null) {
+      feedback.textContent = '';
+    }
+    const explanation: HTMLElement | null =
+      fieldset.querySelector('.lpm-explanation');
+    if (explanation !== null) {
+      explanation.hidden = true;
+    }
   }
 
   function describeSummary(): string {
@@ -223,7 +228,6 @@ async function start(): Promise<void> {
     if (summary !== null) {
       const text: string = describeSummary();
       summary.textContent = text;
-      summary.hidden = text === '';
     }
   }
 
@@ -302,8 +306,9 @@ async function start(): Promise<void> {
             0
           );
           result.textContent = `You scored ${earned} of ${possible} points on this page.`;
+        } else {
+          result.textContent = '';
         }
-        result.hidden = !submitted;
       }
     }
 

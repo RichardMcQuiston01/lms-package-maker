@@ -27,7 +27,7 @@ ${hint}
 <div class="lpm-choices">
 ${choices}
 </div>
-<p class="lpm-feedback" role="status" hidden></p>${explanation}
+<p class="lpm-feedback" role="status"></p>${explanation}
 </fieldset>`;
 }
 
@@ -55,6 +55,6 @@ ${body}
 <button type="button" data-action="submit">Submit answers</button>
 <button type="button" data-action="retry" hidden>Try again</button>
 </div>
-<p class="lpm-quiz-result" role="status" hidden></p>
+<p class="lpm-quiz-result" role="status"></p>
 </div>`;
 }

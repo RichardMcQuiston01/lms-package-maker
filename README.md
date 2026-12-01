@@ -183,6 +183,15 @@ SCORM 1.2, SCORM 2004, xAPI, cmi5 and AICC packages have an **Exit course** butt
 
 The plain HTML5 export has no button, because it lives inside someone else's page (the host decides what happens to the frame), and the editor preview has none either. A content button is ordinary SCORM, xAPI and AICC practice, but I have not checked it against the text of each specification: it only calls the exit calls those standards already require at the end of a session.
 
+### Accessibility
+
+Two kinds of check target WCAG 2.2 level A and AA:
+
+- **The editor's Accessibility panel** reads each page's HTML and lists what it can see: images without alternative text (an empty `alt=""` is accepted for decoration), links with no text or only "here" or "read more", empty headings and skipped heading levels, tables without header cells, autoplaying media, duplicate page titles and an invalid course language. Each item names the page, the WCAG success criterion and how to fix it, with a button that opens the page. It also warns that video needs captions and audio a transcript, because the editor cannot attach caption tracks yet and so cannot check them: put a transcript in the page text. *Errors* are definite failures; *warnings* need a person's judgment.
+- **The generated player** is audited with [axe-core](https://github.com/dequelabs/axe-core) in Chromium (`packages/conformance/src/accessibility.browser.test.ts`) in light and dark mode, at 1280 and 320 pixels wide, on a text page, a page with a table and an image, a quiz before answering and after right and wrong answers. The player has a main landmark, a skip link, a labelled contents list, explicit light and dark colours that meet AA contrast, visible focus, and quiz feedback in live regions that screen readers announce.
+
+What this does **not** show: automated checks find only part of what WCAG asks for, and nobody has tested the player with a screen reader or switch device yet. So the packages are built to meet WCAG 2.2 AA, but conformance is not claimed. The editor's own interface is not covered by these checks.
+
 ### Media
 
 Upload PNG, JPEG, GIF, WebP images, MP3, WAV, OGG, M4A audio and MP4, WebM video from the editor's Media panel, then press Insert to put the file into the open page. Files are kept through [storage-adapters](https://github.com/RichardMcQuiston01/storage-adapters) under `LMS_DATA_DIR`. Pages refer to a file as `src="media:<id>"`; exports copy the files into the package under `media/`, rewrite the links to those paths and list the files in the SCORM manifest.

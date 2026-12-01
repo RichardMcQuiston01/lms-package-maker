@@ -15,6 +15,7 @@
     "@richardmcquiston01/lms-package-maker-model": "workspace:*"
   },
   "devDependencies": {
+    "axe-core": "4.10.3",
     "playwright-core": "1.63.0"
   },
   "scripts": {

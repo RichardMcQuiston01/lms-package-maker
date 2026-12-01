@@ -8,3 +8,8 @@ export {
   type MediaUse,
 } from './media.js';
 export { QUESTION_LIMITS } from './questions.js';
+export {
+  checkCourseAccessibility,
+  type AccessibilityIssue,
+  type AccessibilitySeverity,
+} from './accessibility.js';

@@ -186,21 +186,22 @@ function renderPlayerPage(course: CourseModel, options: PlayerOptions): string {
 <link rel="stylesheet" href="assets/player.css">
 </head>
 <body>
+<a class="lpm-skip" href="#lpm-main">Skip to course content</a>
 <nav class="lpm-nav" aria-label="Course contents">
 <h1>${escapeHtml(course.title)}</h1>
 ${renderNav(course)}
 </nav>
-<div class="lpm-main">
+<main class="lpm-main" id="lpm-main" tabindex="-1">
 <progress max="1" value="0" aria-label="Course progress"></progress>
 <p id="lpm-status" role="status"></p>
 <p id="lpm-notice" role="alert" hidden></p>
-<p id="lpm-quiz-summary" role="status" hidden></p>
+<p id="lpm-quiz-summary" role="status"></p>
 ${renderPages(course)}
 <div class="lpm-controls">
 <button type="button" data-action="prev">Previous</button>
 <button type="button" data-action="next">Next</button>${exitButton}
 </div>
-</div>
+</main>
 <script type="application/json" id="lpm-config">${jsonForScript(config)}</script>
 <script src="assets/runtime.js"></script>
 <script src="assets/player.js"></script>

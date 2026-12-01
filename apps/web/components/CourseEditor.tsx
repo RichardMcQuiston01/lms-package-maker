@@ -38,6 +38,7 @@ import type { MediaJson } from '../lib/api/mediaHandlers';
 import { insertAt } from '../lib/htmlSnippets';
 import { newQuestion } from '../lib/questionEdit';
 import { newClientId } from '../lib/ids';
+import { AccessibilityPanel } from './AccessibilityPanel';
 import { CompletionSettings } from './CompletionSettings';
 import { SequencingSettings } from './SequencingSettings';
 import { MediaPanel } from './MediaPanel';
@@ -313,6 +314,10 @@ export function CourseEditor({
             onChange={(sequencing): void =>
               setCourse(setSequencing(course, sequencing))
             }
+          />
+          <AccessibilityPanel
+            course={course}
+            onSelectPage={setSelectedPageId}
           />
           <MediaPanel
             projectId={projectId}
