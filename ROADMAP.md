@@ -40,4 +40,5 @@ HTML5 and SCORM 1.2 import today.
 - [x] AICC export (HACP, level 1, one AU; checked on SCORM Cloud and a stand-in LMS, not against the CMI001 text)
 - [x] Docker image (Dockerfile and compose; the image build is not yet run in CI)
 - [ ] Electron app
-- [ ] Templates, themes, accessibility checks (WCAG 2.2 AA)
+- [x] Accessibility checks: an editor panel for page content and an automated WCAG 2.2 A/AA audit of the player (axe-core; no manual screen reader testing yet)
+- [ ] Templates and themes
