@@ -28,14 +28,17 @@ function describeNetworkFailure(action: string, cause: unknown): string {
 }
 
 export async function createProjectRequest(
-  title: string
+  title: string,
+  templateId?: string
 ): Promise<Result<{ id: string }>> {
   const action = 'Creating the project';
   try {
     const response: Response = await fetch('/api/projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title }),
+      body: JSON.stringify(
+        templateId === undefined ? { title } : { title, templateId }
+      ),
     });
     if (!response.ok) {
       return { ok: false, errors: [await describeFailure(response, action)] };

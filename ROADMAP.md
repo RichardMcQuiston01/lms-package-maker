@@ -41,4 +41,4 @@ HTML5 and SCORM 1.2 import today.
 - [x] Docker image (Dockerfile and compose; the image build is not yet run in CI)
 - [ ] Electron app
 - [x] Accessibility checks: an editor panel for page content and an automated WCAG 2.2 A/AA audit of the player (axe-core; no manual screen reader testing yet)
-- [ ] Templates and themes
+- [x] Templates and themes: starter course templates and AA-checked colour presets and fonts

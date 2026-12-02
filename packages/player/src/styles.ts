@@ -1,3 +1,11 @@
+import {
+  DEFAULT_THEME,
+  themeFont,
+  themePreset,
+  type CourseTheme,
+  type ThemeColors,
+} from '@richardmcquiston01/lms-package-maker-model';
+
 /**
  * Stylesheet of the generated player. Plain CSS, no external requests.
  *
@@ -5,24 +13,33 @@
  * borders keep the WCAG 2.2 AA contrast (4.5:1 for text, 3:1 for the edges of
  * controls) whatever the host page or the browser default is.
  */
-export const playerCss = `:root {
+function variables(colors: ThemeColors, indent: string): string {
+  return [
+    `--bg: ${colors.bg}; --fg: ${colors.fg}; --muted: ${colors.muted};`,
+    `--accent: ${colors.accent}; --on-accent: ${colors.onAccent}; --link: ${colors.link};`,
+    `--border: ${colors.border}; --soft: ${colors.soft};`,
+    `--ok: ${colors.ok}; --bad: ${colors.bad}; --focus: ${colors.focus};`,
+  ]
+    .map((line: string): string => `${indent}${line}`)
+    .join('\n');
+}
+
+/** The stylesheet for a course's theme; no theme gives the default blue look. */
+export function buildPlayerCss(theme: CourseTheme = DEFAULT_THEME): string {
+  const preset = themePreset(theme.preset);
+  const fontStack: string = themeFont(theme.font).stack;
+  return `:root {
   color-scheme: light dark;
-  --bg: #ffffff; --fg: #1a1a1a; --muted: #4b5563;
-  --accent: #1d4ed8; --on-accent: #ffffff; --link: #1d4ed8;
-  --border: #6b7280; --soft: #e5e7eb;
-  --ok: #166534; --bad: #b91c1c; --focus: #1d4ed8;
+${variables(preset.light, '  ')}
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121212; --fg: #f3f4f6; --muted: #c4c9d1;
-    --accent: #2563eb; --on-accent: #ffffff; --link: #93c5fd;
-    --border: #8b93a0; --soft: #2a2d33;
-    --ok: #4ade80; --bad: #f87171; --focus: #93c5fd;
+${variables(preset.dark, '    ')}
   }
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); color: var(--fg); }
-body { margin: 0; font: 16px/1.6 system-ui, sans-serif; background: var(--bg); color: var(--fg); display: grid; grid-template-columns: minmax(12rem, 18rem) 1fr; min-height: 100vh; }
+body { margin: 0; font: 16px/1.6 ${fontStack}; background: var(--bg); color: var(--fg); display: grid; grid-template-columns: minmax(12rem, 18rem) 1fr; min-height: 100vh; }
 a { color: var(--link); }
 .lpm-skip { position: absolute; left: .5rem; top: -4rem; padding: .5rem 1rem; background: var(--bg); color: var(--link); border: 2px solid var(--focus); border-radius: .375rem; z-index: 1; }
 .lpm-skip:focus { top: .5rem; }
@@ -69,3 +86,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid 
 @media (max-width: 40rem) { body { grid-template-columns: 1fr; } .lpm-nav { border-right: 0; border-bottom: 1px solid var(--border); } .lpm-main { padding: 1rem; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 `;
+}
+
+/** The stylesheet of a course with no theme. */
+export const playerCss: string = buildPlayerCss();

@@ -183,6 +183,12 @@ SCORM 1.2, SCORM 2004, xAPI, cmi5 and AICC packages have an **Exit course** butt
 
 The plain HTML5 export has no button, because it lives inside someone else's page (the host decides what happens to the frame), and the editor preview has none either. A content button is ordinary SCORM, xAPI and AICC practice, but I have not checked it against the text of each specification: it only calls the exit calls those standards already require at the end of a session.
 
+### Templates and themes
+
+A new course starts from a template chosen in the New course form: a blank course, a lesson with a quiz, compliance training (locked sequencing, SCORM 2004) or an onboarding guide. Templates are ordinary course content with placeholder text to replace; each is tested to be valid and free of accessibility errors.
+
+A course can also have a theme (the Theme panel in the editor): one of five colour presets (Blue, Ocean, Forest, Plum, High contrast) and one of three fonts (clean sans-serif, classic serif, wide and open). Fonts are system fonts, so a package still makes no external requests. Presets only, no free colour picker, so every colour pair is known to meet WCAG 2.2 AA contrast in light and dark mode: the model tests check each pair, and the axe-core audit runs against every preset. The theme is part of the course, so every export (HTML5, SCORM, xAPI, cmi5, AICC) looks the same.
+
 ### Accessibility
 
 Two kinds of check target WCAG 2.2 level A and AA:

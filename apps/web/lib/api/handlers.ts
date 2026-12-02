@@ -72,6 +72,9 @@ export async function createProject(
     ...(typeof record['language'] === 'string'
       ? { language: record['language'] }
       : {}),
+    ...(typeof record['templateId'] === 'string'
+      ? { templateId: record['templateId'] }
+      : {}),
   });
   return created.ok
     ? jsonResponse({ project: created.value }, 201)

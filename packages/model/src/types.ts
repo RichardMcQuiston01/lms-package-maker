@@ -27,6 +27,20 @@ export interface CourseSequencing {
   readonly mode: SequencingMode;
 }
 
+export type ThemePresetId =
+  'default' | 'ocean' | 'forest' | 'plum' | 'contrast';
+
+export type ThemeFont = 'sans' | 'serif' | 'wide';
+
+/**
+ * How the player looks. Only presets are allowed, so every colour pair has
+ * been checked for WCAG 2.2 AA contrast in light and dark mode.
+ */
+export interface CourseTheme {
+  readonly preset: ThemePresetId;
+  readonly font: ThemeFont;
+}
+
 export interface Choice {
   readonly id: string;
   /** Plain text; it is escaped wherever it is shown. */
@@ -75,5 +89,7 @@ export interface CourseModel {
   readonly completion: CompletionRule;
   /** Absent means one unit with no sequencing, the default. */
   readonly sequencing?: CourseSequencing;
+  /** Absent means the default blue theme with the sans-serif font. */
+  readonly theme?: CourseTheme;
   readonly modules: readonly Module[];
 }

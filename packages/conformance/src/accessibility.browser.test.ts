@@ -2,7 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect } from 'bun:test';
 import { html5Exporter } from '@richardmcquiston01/lms-package-maker-exporter-html5';
 import type { PackageFiles } from '@richardmcquiston01/lms-package-maker-exporters';
-import type { CourseModel } from '@richardmcquiston01/lms-package-maker-model';
+import {
+  THEME_FONTS,
+  THEME_PRESETS,
+  type CourseModel,
+} from '@richardmcquiston01/lms-package-maker-model';
 import type { Browser, Page } from 'playwright-core';
 import { launchBrowser, ORIGIN, serve } from './browser';
 import { loadReactiveLms, testIf, type ReactiveLms } from './reactiveLms';
@@ -99,13 +103,14 @@ afterAll(async (): Promise<void> => {
 
 async function open(
   colorScheme: 'light' | 'dark',
-  width: number
+  width: number,
+  served: PackageFiles = files
 ): Promise<Page> {
   const page: Page = await (browser as Browser).newPage({
     colorScheme,
     viewport: { width, height: 800 },
   });
-  await serve(page, '', files);
+  await serve(page, '', served);
   await page.goto(`${ORIGIN}/index.html`);
   await page.locator('[data-action="next"]').waitFor();
   return page;
@@ -141,6 +146,21 @@ async function audit(page: Page): Promise<string[]> {
 const goToPage = (page: Page, index: number) =>
   page.locator(`[data-nav-index="${index}"]`).click();
 
+/** Audits every page and the answered quiz; returns what axe found. */
+async function auditEverything(page: Page): Promise<string[]> {
+  const found: string[] = [];
+  for (const index of [0, 1, 2]) {
+    await goToPage(page, index);
+    found.push(...(await audit(page)).map((v) => `page ${index}: ${v}`));
+  }
+  // A wrong answer and a right one, so both kinds of feedback are shown.
+  await page.getByLabel('Wrong answer').first().check();
+  await page.getByLabel('Right answer').nth(1).check();
+  await page.getByRole('button', { name: 'Submit answers' }).click();
+  found.push(...(await audit(page)).map((v) => `answered: ${v}`));
+  return found;
+}
+
 describe('the player against WCAG 2.2 A and AA (axe-core)', () => {
   for (const colorScheme of ['light', 'dark'] as const) {
     for (const width of [1280, 320]) {
@@ -148,18 +168,7 @@ describe('the player against WCAG 2.2 A and AA (axe-core)', () => {
         `has no violations in ${colorScheme} mode at ${width}px wide, on every page and quiz state`,
         async () => {
           const page: Page = await open(colorScheme, width);
-          const found: string[] = [];
-          for (const index of [0, 1, 2]) {
-            await goToPage(page, index);
-            found.push(
-              ...(await audit(page)).map((v) => `page ${index}: ${v}`)
-            );
-          }
-          // A wrong answer and a right one, so both kinds of feedback are shown.
-          await page.getByLabel('Wrong answer').first().check();
-          await page.getByLabel('Right answer').nth(1).check();
-          await page.getByRole('button', { name: 'Submit answers' }).click();
-          found.push(...(await audit(page)).map((v) => `answered: ${v}`));
+          const found: string[] = await auditEverything(page);
           await page.close();
           expect(found).toEqual([]);
         },
@@ -167,4 +176,29 @@ describe('the player against WCAG 2.2 A and AA (axe-core)', () => {
       );
     }
   }
+
+  // Each preset, in both colour schemes; the font changes no colour, so one
+  // font per preset (cycling through them) covers the layout of each.
+  THEME_PRESETS.forEach((preset, presetIndex): void => {
+    const font = THEME_FONTS[presetIndex % THEME_FONTS.length]!;
+    const themed = html5Exporter.export({
+      ...course,
+      theme: { preset: preset.id, font: font.id },
+    });
+    if (!themed.ok) {
+      throw new Error(themed.errors.join('; '));
+    }
+    for (const colorScheme of ['light', 'dark'] as const) {
+      testIf(reactiveLms !== null)(
+        `theme '${preset.id}' with the '${font.id}' font has no violations in ${colorScheme} mode`,
+        async () => {
+          const page: Page = await open(colorScheme, 1280, themed.value);
+          const found: string[] = await auditEverything(page);
+          await page.close();
+          expect(found).toEqual([]);
+        },
+        120_000
+      );
+    }
+  });
 });

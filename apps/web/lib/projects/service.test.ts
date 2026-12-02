@@ -381,3 +381,33 @@ describe('quiz courses', () => {
       );
   });
 });
+
+describe('create with a template', () => {
+  test('builds the course from the chosen template', async () => {
+    const { service } = createTestServices();
+    const created = await service.create(OWNER, {
+      title: 'Policy',
+      templateId: 'compliance',
+    });
+    expect(created.ok).toBe(true);
+    if (created.ok) {
+      expect(created.value.course.sequencing).toEqual({ mode: 'locked' });
+      expect(created.value.course.title).toBe('Policy');
+      expect(created.value.course.modules.length).toBeGreaterThan(1);
+    }
+  });
+
+  test('names the known templates when the id is unknown', async () => {
+    const { service } = createTestServices();
+    const created = await service.create(OWNER, {
+      title: 'Policy',
+      templateId: 'nope',
+    });
+    expect(created.ok).toBe(false);
+    if (!created.ok) {
+      expect(created.errors.join(' ')).toContain(
+        "templateId 'nope' is not a known template; use one of blank, lesson-quiz"
+      );
+    }
+  });
+});

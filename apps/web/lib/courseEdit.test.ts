@@ -9,6 +9,7 @@ import {
   replaceQuestion,
   setCompletion,
   setSequencing,
+  setTheme,
   addPage,
   findModuleOfPage,
   movePage,
@@ -191,5 +192,24 @@ describe('question edits on a course', () => {
     const off = setSequencing(changed, undefined);
     expect('sequencing' in off).toBe(false);
     expect(off.modules).toEqual(course.modules);
+  });
+});
+
+describe('setTheme', () => {
+  test('sets a theme and leaves the original course alone', () => {
+    const themed: CourseModel = setTheme(course, {
+      preset: 'ocean',
+      font: 'serif',
+    });
+    expect(themed.theme).toEqual({ preset: 'ocean', font: 'serif' });
+    expect(course.theme).toBeUndefined();
+  });
+
+  test('removes the theme again with undefined', () => {
+    const themed: CourseModel = setTheme(course, {
+      preset: 'plum',
+      font: 'sans',
+    });
+    expect('theme' in setTheme(themed, undefined)).toBe(false);
   });
 });

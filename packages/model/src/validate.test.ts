@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { validateCourseModel } from './validate.js';
+import { THEME_FONTS, THEME_PRESETS } from './theme.js';
 
 const validCourse: unknown = {
   modelVersion: 1,
@@ -216,5 +217,51 @@ describe('sequencing', () => {
         'course.sequencing must be an object'
       );
     }
+  });
+});
+
+describe('theme', () => {
+  const withTheme = (theme: unknown): unknown => ({
+    ...(validCourse as Record<string, unknown>),
+    theme,
+  });
+
+  test('is optional, and accepts every preset with every font', () => {
+    expect(validateCourseModel(validCourse).ok).toBe(true);
+    for (const preset of THEME_PRESETS) {
+      for (const font of THEME_FONTS) {
+        const checked = validateCourseModel(
+          withTheme({ preset: preset.id, font: font.id })
+        );
+        expect(checked.ok).toBe(true);
+        if (checked.ok)
+          expect(checked.value.theme).toEqual({
+            preset: preset.id,
+            font: font.id,
+          });
+      }
+    }
+  });
+
+  test('names what is wrong with an unknown preset, font or a non-object', () => {
+    const bad = validateCourseModel(
+      withTheme({ preset: 'neon', font: 'comic' })
+    );
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      const text: string = bad.errors.join('\n');
+      expect(text).toContain(
+        'course.theme.preset must be one of default, ocean, forest, plum, contrast, got neon'
+      );
+      expect(text).toContain(
+        'course.theme.font must be one of sans, serif, wide, got comic'
+      );
+    }
+    const notObject = validateCourseModel(withTheme('ocean'));
+    expect(notObject.ok).toBe(false);
+    if (!notObject.ok)
+      expect(notObject.errors.join('\n')).toContain(
+        'course.theme must be an object'
+      );
   });
 });

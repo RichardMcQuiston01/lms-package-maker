@@ -13,3 +13,14 @@ export {
   type AccessibilityIssue,
   type AccessibilitySeverity,
 } from './accessibility.js';
+export {
+  contrastRatio,
+  DEFAULT_THEME,
+  THEME_FONTS,
+  THEME_PRESETS,
+  themeFont,
+  themePreset,
+  type ThemeColors,
+  type ThemeFontChoice,
+  type ThemePreset,
+} from './theme.js';

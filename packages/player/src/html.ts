@@ -9,7 +9,7 @@ import type { PlayerConfig, QuizConfig, QuizQuestionConfig } from './config.js';
 import { escapeHtml, jsonForScript } from './escape.js';
 import { playerClientSource } from './playerClientSource.generated.js';
 import { renderPageQuestions } from './questionsHtml.js';
-import { playerCss } from './styles.js';
+import { buildPlayerCss } from './styles.js';
 
 export interface PlayerOptions {
   /** Extra files for the package, such as uploaded media. Paths start with `media/`. */
@@ -211,9 +211,9 @@ ${renderPages(course)}
 }
 
 /** The files every page of the player shares, plus uploaded media. */
-function sharedFiles(options: PlayerOptions): PlayerFiles {
+function sharedFiles(course: CourseModel, options: PlayerOptions): PlayerFiles {
   const files: PlayerFiles = new Map<string, Uint8Array>([
-    ['assets/player.css', encoder.encode(playerCss)],
+    ['assets/player.css', encoder.encode(buildPlayerCss(course.theme))],
     ['assets/runtime.js', encoder.encode(runtimeSource)],
     ['assets/player.js', encoder.encode(playerClientSource)],
   ]);
@@ -238,7 +238,7 @@ export function buildPlayerFiles(
   if (errors.length > 0) {
     return { ok: false, errors };
   }
-  const files: PlayerFiles = sharedFiles(options);
+  const files: PlayerFiles = sharedFiles(course, options);
   files.set(
     PLAYER_ENTRY_PATH,
     encoder.encode(renderPlayerPage(course, options))
@@ -297,7 +297,7 @@ export function buildModulePlayerFiles(
   if (errors.length > 0) {
     return { ok: false, errors };
   }
-  const files: PlayerFiles = sharedFiles(options);
+  const files: PlayerFiles = sharedFiles(course, options);
   course.modules.forEach((_module, moduleIndex: number): void => {
     files.set(
       modulePagePath(moduleIndex),

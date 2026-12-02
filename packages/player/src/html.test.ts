@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { CourseModel } from '@richardmcquiston01/lms-package-maker-model';
-import { buildPlayerFiles } from './html.js';
+import { buildModulePlayerFiles, buildPlayerFiles } from './html.js';
 
 export const sampleCourse: CourseModel = {
   modelVersion: 1,
@@ -232,5 +232,46 @@ describe('quiz pages', () => {
     expect(
       JSON.parse(html.match(/id="lpm-config">(.*?)<\/script>/s)?.[1] ?? '').quiz
     ).toBeNull();
+  });
+});
+
+describe('themes', () => {
+  const cssOf = (course: CourseModel): string => {
+    const built = buildPlayerFiles(course);
+    if (!built.ok) throw new Error(built.errors.join('; '));
+    return new TextDecoder().decode(built.value.get('assets/player.css'));
+  };
+
+  test('a course with no theme gets the default colours and the sans font', () => {
+    const css: string = cssOf(sampleCourse);
+    expect(css).toContain('--accent: #1d4ed8');
+    expect(css).toContain('font: 16px/1.6 system-ui, sans-serif');
+  });
+
+  test('a theme sets the light and dark colours and the font', () => {
+    const css: string = cssOf({
+      ...sampleCourse,
+      theme: { preset: 'forest', font: 'serif' },
+    });
+    expect(css).toContain('--accent: #15803d');
+    expect(css).toContain('--link: #86efac');
+    expect(css).toContain('Georgia');
+    expect(css).not.toContain('#1d4ed8');
+  });
+
+  test('the theme reaches every module of a sequenced course', () => {
+    const course: CourseModel = {
+      ...sampleCourse,
+      theme: { preset: 'plum', font: 'wide' },
+    };
+    const files = buildModulePlayerFiles(course);
+    expect(files.ok).toBe(true);
+    if (files.ok) {
+      const css: string = new TextDecoder().decode(
+        files.value.get('assets/player.css')
+      );
+      expect(css).toContain('--accent: #7e22ce');
+      expect(css).toContain('Verdana');
+    }
   });
 });
