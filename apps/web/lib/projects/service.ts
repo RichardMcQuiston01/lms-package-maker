@@ -19,6 +19,12 @@ import type { AppErrorCode } from '../errorLog';
 import type { MediaResolver } from '../media/types';
 import type { ServiceResult } from '../serviceResult';
 import { sanitizePageHtml } from '../sanitize';
+import {
+  BLANK_TEMPLATE_ID,
+  COURSE_TEMPLATES,
+  findTemplate,
+  type CourseTemplate,
+} from './templates';
 import type { ProjectRecord, ProjectRepository, ProjectSummary } from './types';
 
 export type { ServiceResult } from '../serviceResult';
@@ -63,6 +69,8 @@ export interface ProjectService {
       title: string;
       description?: string;
       language?: string;
+      /** Id of a starter template; absent means the blank course. */
+      templateId?: string;
     }
   ): Promise<ServiceResult<ProjectRecord>>;
   saveCourse(
@@ -144,6 +152,7 @@ function starterCourse(
   title: string,
   description: string,
   language: string,
+  template: CourseTemplate,
   newId: () => string
 ): CourseModel {
   return {
@@ -152,20 +161,7 @@ function starterCourse(
     title,
     description,
     language,
-    completion: { kind: 'viewAll' },
-    modules: [
-      {
-        id: newId(),
-        title: 'Module 1',
-        pages: [
-          {
-            id: newId(),
-            title: 'Welcome',
-            html: '<p>Start writing your first page.</p>',
-          },
-        ],
-      },
-    ],
+    ...template.build(newId),
   };
 }
 
@@ -240,12 +236,25 @@ export function createProjectService(
           ],
         };
       }
+      const template: CourseTemplate | undefined = findTemplate(
+        input.templateId ?? BLANK_TEMPLATE_ID
+      );
+      if (template === undefined) {
+        return {
+          ok: false,
+          kind: 'invalid',
+          errors: [
+            `templateId '${input.templateId}' is not a known template; use one of ${COURSE_TEMPLATES.map((known: CourseTemplate): string => known.id).join(', ')}`,
+          ],
+        };
+      }
       const id: string = newId();
       const course: CourseModel = starterCourse(
         id,
         title,
         (input.description ?? '').trim(),
         (input.language ?? 'en').trim() || 'en',
+        template,
         newId
       );
       const created = await repository.create(id, ownerId, course);

@@ -3,6 +3,7 @@ import {
   type CompletionRule,
   type CourseModel,
   type CourseSequencing,
+  type CourseTheme,
   type Module,
   type Page,
   type Question,
@@ -280,6 +281,15 @@ export function setSequencing(
 ): CourseModel {
   const { sequencing: _previous, ...rest } = course;
   return sequencing === undefined ? rest : { ...rest, sequencing };
+}
+
+/** Sets how the player looks; `undefined` returns to the default theme. */
+export function setTheme(
+  course: CourseModel,
+  theme: CourseTheme | undefined
+): CourseModel {
+  const { theme: _previous, ...rest } = course;
+  return theme === undefined ? rest : { ...rest, theme };
 }
 
 function withQuestions(

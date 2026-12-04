@@ -3,10 +3,16 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { createProjectRequest } from '../lib/apiClient';
+import {
+  BLANK_TEMPLATE_ID,
+  COURSE_TEMPLATES,
+  findTemplate,
+} from '../lib/projects/templates';
 
 export function NewProjectForm(): ReactNode {
   const router = useRouter();
   const [title, setTitle] = useState<string>('');
+  const [templateId, setTemplateId] = useState<string>(BLANK_TEMPLATE_ID);
   const [busy, setBusy] = useState<boolean>(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -16,7 +22,7 @@ export function NewProjectForm(): ReactNode {
     event.preventDefault();
     setBusy(true);
     setProblem(null);
-    const created = await createProjectRequest(title);
+    const created = await createProjectRequest(title, templateId);
     if (!created.ok) {
       setProblem(created.errors.join(' '));
       setBusy(false);
@@ -38,6 +44,20 @@ export function NewProjectForm(): ReactNode {
           className="w-full rounded-md border border-slate-300 bg-white px-3 py-2"
         />
       </label>
+      <label className="flex min-w-56 flex-col text-sm">
+        <span className="sr-only">Starting point</span>
+        <select
+          value={templateId}
+          onChange={(event): void => setTemplateId(event.target.value)}
+          className="rounded-md border border-slate-300 bg-white px-3 py-2"
+        >
+          {COURSE_TEMPLATES.map((template) => (
+            <option key={template.id} value={template.id}>
+              {template.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <button
         type="submit"
         disabled={busy || title.trim() === ''}
@@ -45,6 +65,9 @@ export function NewProjectForm(): ReactNode {
       >
         {busy ? 'Creating…' : 'Create course'}
       </button>
+      <p className="w-full text-xs text-slate-600">
+        {findTemplate(templateId)?.description}
+      </p>
       {problem !== null && (
         <p role="alert" className="w-full text-sm text-red-700">
           {problem}

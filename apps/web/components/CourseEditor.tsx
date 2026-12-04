@@ -24,6 +24,7 @@ import {
   replaceQuestion,
   setCompletion,
   setSequencing,
+  setTheme,
   findModuleOfPage,
   firstPage,
   moveModule,
@@ -41,6 +42,7 @@ import { newClientId } from '../lib/ids';
 import { AccessibilityPanel } from './AccessibilityPanel';
 import { CompletionSettings } from './CompletionSettings';
 import { SequencingSettings } from './SequencingSettings';
+import { ThemeSettings } from './ThemeSettings';
 import { MediaPanel } from './MediaPanel';
 import { OutlinePanel, type OutlineActions } from './OutlinePanel';
 import { PagePanel } from './PagePanel';
@@ -314,6 +316,10 @@ export function CourseEditor({
             onChange={(sequencing): void =>
               setCourse(setSequencing(course, sequencing))
             }
+          />
+          <ThemeSettings
+            course={course}
+            onChange={(theme): void => setCourse(setTheme(course, theme))}
           />
           <AccessibilityPanel
             course={course}

@@ -1,4 +1,5 @@
 import { QUESTION_LIMITS, validateQuestions } from './questions.js';
+import { THEME_FONTS, THEME_PRESETS } from './theme.js';
 import {
   COURSE_MODEL_VERSION,
   type CourseModel,
@@ -63,6 +64,25 @@ export function validateCourseModel(input: unknown): Result<CourseModel> {
       errors.push(
         `course.sequencing.mode must be one of ${SEQUENCING_MODES.join(', ')}, got ${String(sequencing['mode'])}`
       );
+    }
+  }
+  const theme: unknown = input['theme'];
+  if (theme !== undefined) {
+    if (!isRecord(theme)) {
+      errors.push('course.theme must be an object when present');
+    } else {
+      const presetIds: string[] = THEME_PRESETS.map((preset) => preset.id);
+      const fontIds: string[] = THEME_FONTS.map((font) => font.id);
+      if (!presetIds.includes(String(theme['preset']))) {
+        errors.push(
+          `course.theme.preset must be one of ${presetIds.join(', ')}, got ${String(theme['preset'])}`
+        );
+      }
+      if (!fontIds.includes(String(theme['font']))) {
+        errors.push(
+          `course.theme.font must be one of ${fontIds.join(', ')}, got ${String(theme['font'])}`
+        );
+      }
     }
   }
   const seenQuestionIds = new Set<string>();
