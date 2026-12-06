@@ -105,7 +105,7 @@ bun run desktop        # build everything and start the app
 bun run desktop:dist   # build a Windows installer into apps/desktop/release
 ```
 
-The installer is built by the "Desktop installer" workflow on a Windows runner and is **not code signed**, so Windows SmartScreen will warn before running it. There is no app icon yet. The Windows installer has not been run on a real Windows machine.
+The installer is built by the "Desktop installer" workflow on a Windows runner and is **not code signed**, so Windows SmartScreen will warn before running it. There is no app icon yet. The Windows installer has not been run on a real Windows machine. The last installer page has a checked "Donate" box that opens the Ko-fi page when you click Finish.
 
 ### Visual page editor
 
