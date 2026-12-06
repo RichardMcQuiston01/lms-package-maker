@@ -8,6 +8,14 @@ export function getDataDirectory(): string {
   );
 }
 
+/**
+ * Whether courses are kept as plain files in the data directory instead of in
+ * PostgreSQL. Set LMS_STORAGE=files; this is what the desktop app uses.
+ */
+export function isFileStorage(): boolean {
+  return process.env['LMS_STORAGE'] === 'files';
+}
+
 const MIN_SECRET_LENGTH = 32;
 
 /**

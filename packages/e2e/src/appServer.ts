@@ -16,12 +16,14 @@ export interface RunningApp {
  * Why the browser tests cannot run here, or null when they can. They need the
  * production build of the web app and a migrated database.
  */
-export function missingPrerequisite(): string | null {
+export function missingPrerequisite(
+  needsDatabase: boolean = true
+): string | null {
   if (!existsSync(path.join(webDirectory, '.next', 'BUILD_ID'))) {
     return "apps/web is not built (run 'bun run build:web')";
   }
   const databaseUrl: string | undefined = process.env['DATABASE_URL'];
-  if (databaseUrl === undefined || databaseUrl === '') {
+  if (needsDatabase && (databaseUrl === undefined || databaseUrl === '')) {
     return 'DATABASE_URL is not set';
   }
   return null;
@@ -31,9 +33,10 @@ export function missingPrerequisite(): string | null {
 export function e2eTest(
   name: string,
   body: () => Promise<void>,
-  timeoutMs: number = 60_000
+  timeoutMs: number = 60_000,
+  needsDatabase: boolean = true
 ): void {
-  const reason: string | null = missingPrerequisite();
+  const reason: string | null = missingPrerequisite(needsDatabase);
   if (reason === null) {
     test(name, body, timeoutMs);
   } else if (process.env['CI'] !== undefined && process.env['CI'] !== '') {
@@ -100,12 +103,15 @@ async function waitForHealth(
 
 /** Starts `next start` on a free port with its own data directory. */
 export async function startApp(
-  environment: Readonly<Record<string, string>>
+  environment: Readonly<Record<string, string>>,
+  existingDataDirectory?: string
 ): Promise<RunningApp> {
   const port: number = await freePort();
-  const dataDirectory: string = await mkdtemp(
-    path.join(os.tmpdir(), 'lpm-e2e-')
-  );
+  const dataDirectory: string =
+    existingDataDirectory ??
+    (await mkdtemp(path.join(os.tmpdir(), 'lpm-e2e-')));
+  // A directory the caller passed in is theirs to keep and remove.
+  const ownsDataDirectory: boolean = existingDataDirectory === undefined;
   const processHandle = Bun.spawn(
     ['bun', 'run', 'next', 'start', '-p', String(port)],
     {
@@ -140,7 +146,9 @@ export async function startApp(
     await waitForHealth(baseUrl, () => collected);
   } catch (cause: unknown) {
     processHandle.kill();
-    await rm(dataDirectory, { recursive: true, force: true });
+    if (ownsDataDirectory) {
+      await rm(dataDirectory, { recursive: true, force: true });
+    }
     throw cause;
   }
   return {
@@ -148,7 +156,9 @@ export async function startApp(
     stop: async (): Promise<void> => {
       processHandle.kill();
       await processHandle.exited;
-      await rm(dataDirectory, { recursive: true, force: true });
+      if (ownsDataDirectory) {
+        await rm(dataDirectory, { recursive: true, force: true });
+      }
     },
   };
 }
