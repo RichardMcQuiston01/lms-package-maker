@@ -44,3 +44,7 @@ next-env.d.ts
 
 # pinned reactive-lms checkout for conformance tests
 /.cache/
+
+# desktop app
+/apps/desktop/build/
+/apps/desktop/release/
