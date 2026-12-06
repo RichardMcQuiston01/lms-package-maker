@@ -96,30 +96,30 @@ e2eTest(
       );
 
       // export: the package holds the manifest, the player and the image
-      const scorm = await exportPackage(page, 'Export SCORM 1.2');
+      const scorm = await exportPackage(page, 'SCORM 1.2');
       expect(scorm.fileName).toMatch(/\.zip$/);
       const scormFiles: string[] = Object.keys(unzipSync(scorm.bytes));
       expect(scormFiles).toContain('imsmanifest.xml');
       expect(scormFiles).toContain('index.html');
       expect(scormFiles.some((name) => name.startsWith('media/'))).toBe(true);
-      const scorm2004 = await exportPackage(page, 'Export SCORM 2004');
+      const scorm2004 = await exportPackage(page, 'SCORM 2004');
       const scorm2004Files: string[] = Object.keys(unzipSync(scorm2004.bytes));
       expect(scorm2004Files).toContain('imsmanifest.xml');
       expect(scorm2004Files).toContain('adlcp_v1p3.xsd');
-      const xapi = await exportPackage(page, 'Export xAPI');
+      const xapi = await exportPackage(page, 'xAPI');
       const xapiFiles: string[] = Object.keys(unzipSync(xapi.bytes));
       expect(xapiFiles).toContain('tincan.xml');
       expect(xapiFiles.some((name) => name.startsWith('media/'))).toBe(true);
-      const cmi5 = await exportPackage(page, 'Export cmi5');
+      const cmi5 = await exportPackage(page, 'cmi5');
       const cmi5Files: string[] = Object.keys(unzipSync(cmi5.bytes));
       expect(cmi5Files).toContain('cmi5.xml');
       expect(cmi5Files).not.toContain('tincan.xml');
-      const aicc = await exportPackage(page, 'Export AICC');
+      const aicc = await exportPackage(page, 'AICC');
       const aiccFiles: string[] = Object.keys(unzipSync(aicc.bytes));
       for (const extension of ['crs', 'au', 'des', 'cst']) {
         expect(aiccFiles).toContain(`course.${extension}`);
       }
-      const html5 = await exportPackage(page, 'Export HTML5');
+      const html5 = await exportPackage(page, 'HTML5');
       expect(Object.keys(unzipSync(html5.bytes))).toContain('index.html');
 
       await page.goto(`${app.baseUrl}/`);

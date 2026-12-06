@@ -32,11 +32,12 @@ export async function editAndPreview(page: Page, text: string): Promise<void> {
 /** Clicks an export button and returns the downloaded file's name and bytes. */
 export async function exportPackage(
   page: Page,
-  buttonName: string
+  formatLabel: string
 ): Promise<{ readonly fileName: string; readonly bytes: Uint8Array }> {
+  await page.getByLabel('Export format').selectOption({ label: formatLabel });
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: buttonName }).click(),
+    page.getByRole('button', { name: 'Export', exact: true }).click(),
   ]);
   const location: string | null = await download.path();
   expect(location).not.toBeNull();

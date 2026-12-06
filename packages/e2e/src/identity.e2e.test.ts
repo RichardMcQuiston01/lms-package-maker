@@ -41,7 +41,7 @@ e2eTest(
 
       await createCourse(page, app.baseUrl, 'From the proxy');
       await editAndPreview(page, 'Hello from header mode');
-      const exported = await exportPackage(page, 'Export SCORM 1.2');
+      const exported = await exportPackage(page, 'SCORM 1.2');
       expect(exported.fileName).toMatch(/\.zip$/);
     } finally {
       await browser.close();
