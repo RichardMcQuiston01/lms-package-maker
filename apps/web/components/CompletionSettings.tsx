@@ -5,6 +5,7 @@ import type {
   CourseModel,
 } from '@richardmcquiston01/lms-package-maker-model';
 import type { ReactNode } from 'react';
+import { SettingsSection } from './SettingsSection';
 import { countQuestions } from '../lib/courseEdit';
 
 interface CompletionSettingsProps {
@@ -22,13 +23,14 @@ export function CompletionSettings({
   const rule: CompletionRule = course.completion;
   const questionCount: number = countQuestions(course);
   return (
-    <section
-      aria-label="Completion"
-      className="mt-6 border-t border-slate-200 pt-4"
+    <SettingsSection
+      title="Completion"
+      summary={
+        rule.kind === 'viewAll'
+          ? 'Every page viewed'
+          : `Pass the quiz at ${rule.minScorePercent}%`
+      }
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wide opacity-70">
-        Completion
-      </h2>
       <label className="mt-2 flex items-start gap-2 text-sm">
         <input
           type="radio"
@@ -84,6 +86,6 @@ export function CompletionSettings({
           </span>
         )}
       </p>
-    </section>
+    </SettingsSection>
   );
 }

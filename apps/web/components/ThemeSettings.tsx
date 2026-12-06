@@ -4,12 +4,15 @@ import {
   DEFAULT_THEME,
   THEME_FONTS,
   THEME_PRESETS,
+  themeFont,
+  themePreset,
   type CourseModel,
   type CourseTheme,
   type ThemeFont,
   type ThemePresetId,
 } from '@richardmcquiston01/lms-package-maker-model';
 import type { ReactNode } from 'react';
+import { SettingsSection } from './SettingsSection';
 
 interface ThemeSettingsProps {
   readonly course: CourseModel;
@@ -31,10 +34,10 @@ export function ThemeSettings({
     );
   };
   return (
-    <section aria-label="Theme" className="mt-6 border-t border-slate-200 pt-4">
-      <h2 className="text-sm font-semibold uppercase tracking-wide opacity-70">
-        Theme
-      </h2>
+    <SettingsSection
+      title="Theme"
+      summary={`${themePreset(current.preset).label}, ${themeFont(current.font).label}`}
+    >
       <fieldset className="mt-2">
         <legend className="sr-only">Colours</legend>
         {THEME_PRESETS.map((preset): ReactNode => (
@@ -85,6 +88,6 @@ export function ThemeSettings({
         Every colour choice meets WCAG 2.2 AA contrast in light and dark mode.
         The player follows the learner&apos;s light or dark setting.
       </p>
-    </section>
+    </SettingsSection>
   );
 }
