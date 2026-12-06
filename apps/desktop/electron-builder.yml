@@ -1,0 +1,30 @@
+appId: com.richardmcquiston.lmspackagemaker
+productName: LMS Package Maker
+executableName: lms-package-maker
+copyright: Copyright © Richard McQuiston
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+  - '!**/*.map'
+# The built web app (Next standalone output) travels beside the program, not in
+# the archive, so it can be run by a separate Node process.
+extraResources:
+  - from: build/server
+    to: server
+afterPack: scripts/afterPack.cjs
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+linux:
+  target:
+    - dir
+  category: Education

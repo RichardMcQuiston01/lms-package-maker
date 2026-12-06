@@ -96,6 +96,17 @@ Open http://localhost:3000, create a course, edit its pages, watch the preview, 
 
 The database tests need `DATABASE_URL` pointing at a migrated PostgreSQL database; without it they are skipped locally, and CI provides one.
 
+### Desktop app
+
+An Electron app runs the editor on your own computer with no database and no sign-in. Courses are kept as plain files in the app's data folder (`LMS_STORAGE=files`), and the built-in server only answers to `127.0.0.1`/`localhost` on its own port (`LMS_ALLOWED_HOSTS`).
+
+```bash
+bun run desktop        # build everything and start the app
+bun run desktop:dist   # build a Windows installer into apps/desktop/release
+```
+
+The installer is built by the "Desktop installer" workflow on a Windows runner and is **not code signed**, so Windows SmartScreen will warn before running it. There is no app icon yet. The Windows installer has not been run on a real Windows machine.
+
 ### Visual page editor
 
 Each page opens in a visual editor ([Tiptap](https://tiptap.dev), MIT): paragraph and heading styles, bold, italic, underline, highlight, code, sub- and superscript, lists, quotes, code blocks, rules, links, tables and undo/redo. The **HTML** button switches to the raw HTML and back. What the editor offers is what the server keeps when a page is saved: headings start at "Heading 1" = `<h3>` because the page title is the `<h2>`, and there is no strike-through.

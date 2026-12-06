@@ -1,0 +1,27 @@
+name: Desktop installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'apps/web/**'
+      - '.github/workflows/desktop.yml'
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run desktop:dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lms-package-maker-windows-installer
+          path: apps/desktop/release/*.exe
+          if-no-files-found: error

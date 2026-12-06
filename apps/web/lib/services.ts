@@ -1,10 +1,16 @@
+import path from 'node:path';
 import { html5Exporter } from '@richardmcquiston01/lms-package-maker-exporter-html5';
 import { scorm12Exporter } from '@richardmcquiston01/lms-package-maker-exporter-scorm12';
 import { scorm2004Exporter } from '@richardmcquiston01/lms-package-maker-exporter-scorm2004';
 import { aiccExporter } from '@richardmcquiston01/lms-package-maker-exporter-aicc';
 import { cmi5Exporter } from '@richardmcquiston01/lms-package-maker-exporter-cmi5';
 import { xapiExporter } from '@richardmcquiston01/lms-package-maker-exporter-xapi';
-import { getAuthSecret, getDataDirectory, isSignUpAllowed } from './config';
+import {
+  getAuthSecret,
+  getDataDirectory,
+  isFileStorage,
+  isSignUpAllowed,
+} from './config';
 import { getPrismaClient } from './db';
 import { createErrorLog } from './errorLog';
 import { createPrismaAuthRepository } from './auth/prismaAuthRepository';
@@ -15,6 +21,8 @@ import type { IdentityProvider } from '@richardmcquiston01/lms-package-maker-ide
 import { createPreviewAccess, type PreviewAccess } from './auth/tokens';
 import { createMediaService, type MediaService } from './media/service';
 import { createPrismaMediaRepository } from './media/prismaMediaRepository';
+import { createFileMediaRepository } from './media/fileMediaRepository';
+import { createFileRepository } from './projects/fileRepository';
 import { createPrismaRepository } from './projects/prismaRepository';
 import { createProjectService, type ProjectService } from './projects/service';
 import { createFileStorage } from './storage';
@@ -37,19 +45,31 @@ export function getServices(): Services {
     const dataDirectory: string = getDataDirectory();
     const errorLog = createErrorLog(dataDirectory);
     const newId = (): string => crypto.randomUUID();
-    const prisma = getPrismaClient();
-    const projectRepository = createPrismaRepository(prisma);
+    // With LMS_STORAGE=files (the desktop app) courses are plain files and no
+    // database is touched; otherwise everything goes through Prisma.
+    const fileStorage: boolean = isFileStorage();
+    const libraryDirectory: string = path.join(dataDirectory, 'library');
+    const projectRepository = fileStorage
+      ? createFileRepository(libraryDirectory)
+      : createPrismaRepository(getPrismaClient());
     const storage = createFileStorage(dataDirectory);
     const media: MediaService = createMediaService({
-      media: createPrismaMediaRepository(prisma),
+      media: fileStorage
+        ? createFileMediaRepository(libraryDirectory)
+        : createPrismaMediaRepository(getPrismaClient()),
       projects: projectRepository,
       storage,
       errorLog,
       newId,
     });
-    const identitySetup = createIdentitySetup(process.env, () =>
-      createAuthService({
-        repository: createPrismaAuthRepository(prisma),
+    const identitySetup = createIdentitySetup(process.env, () => {
+      if (fileStorage) {
+        throw new Error(
+          'LMS_STORAGE=files keeps no accounts, so it needs IDENTITY_PROVIDER=single-user (or header); the built-in email and password sign-in needs the database'
+        );
+      }
+      return createAuthService({
+        repository: createPrismaAuthRepository(getPrismaClient()),
         errorLog,
         rateLimiter: createRateLimiter({
           maxFailures: 10,
@@ -57,8 +77,8 @@ export function getServices(): Services {
         }),
         allowSignUp: isSignUpAllowed(),
         newId,
-      })
-    );
+      });
+    });
     if (!identitySetup.ok) {
       throw new Error(
         `Identity is not configured correctly: ${identitySetup.errors.join(' ')}`

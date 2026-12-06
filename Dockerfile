@@ -5,6 +5,7 @@ FROM oven/bun:1.4.4-debian AS build
 WORKDIR /repo
 COPY package.json bun.lock tsconfig.base.json tsconfig.test.json ./
 COPY apps/web/package.json apps/web/package.json
+COPY apps/desktop/package.json apps/desktop/package.json
 COPY packages packages
 COPY scripts scripts
 RUN bun install --frozen-lockfile
