@@ -48,6 +48,7 @@ import { OutlinePanel, type OutlineActions } from './OutlinePanel';
 import { PagePanel } from './PagePanel';
 import type { RichTextEditorHandle } from './RichTextEditor';
 import { QuestionsPanel } from './QuestionsPanel';
+import { EditorTabs, type EditorTab } from './EditorTabs';
 import { PreviewPane } from './PreviewPane';
 
 interface CourseEditorProps {
@@ -63,13 +64,13 @@ type StatusMessage =
   | { readonly kind: 'saved' }
   | { readonly kind: 'error'; readonly message: string };
 
-const EXPORT_BUTTONS: readonly { standard: string; label: string }[] = [
-  { standard: 'scorm12', label: 'Export SCORM 1.2' },
-  { standard: 'scorm2004', label: 'Export SCORM 2004' },
-  { standard: 'xapi', label: 'Export xAPI' },
-  { standard: 'cmi5', label: 'Export cmi5' },
-  { standard: 'aicc', label: 'Export AICC' },
-  { standard: 'html5', label: 'Export HTML5' },
+const EXPORT_OPTIONS: readonly { standard: string; label: string }[] = [
+  { standard: 'scorm12', label: 'SCORM 1.2' },
+  { standard: 'scorm2004', label: 'SCORM 2004' },
+  { standard: 'xapi', label: 'xAPI' },
+  { standard: 'cmi5', label: 'cmi5' },
+  { standard: 'aicc', label: 'AICC' },
+  { standard: 'html5', label: 'HTML5' },
 ];
 
 export function CourseEditor({
@@ -85,10 +86,35 @@ export function CourseEditor({
   );
   const [status, setStatus] = useState<StatusMessage>({ kind: 'idle' });
   const [previewUrl, setPreviewUrl] = useState<string>(initialPreviewUrl);
+  const [previewOpen, setPreviewOpen] = useState<boolean>(true);
+  const [exportStandard, setExportStandard] = useState<string>('scorm12');
+  const [tab, setTab] = useState<EditorTab>('edit');
   const pageTextarea = useRef<HTMLTextAreaElement>(null);
   const pageRichText = useRef<RichTextEditorHandle>(null);
   const courseRef = useRef<CourseModel>(course);
   courseRef.current = course;
+
+  // Remember whether the learner-facing preview was folded away. Storage can
+  // be blocked, so a failure just means the default (open) applies.
+  useEffect((): void => {
+    try {
+      if (window.localStorage.getItem('lpm.previewOpen') === 'false') {
+        setPreviewOpen(false);
+      }
+    } catch {
+      // Storage unavailable: keep the default.
+    }
+  }, []);
+
+  function togglePreview(): void {
+    const next: boolean = !previewOpen;
+    setPreviewOpen(next);
+    try {
+      window.localStorage.setItem('lpm.previewOpen', String(next));
+    } catch {
+      // Storage unavailable: the choice lasts until the page is closed.
+    }
+  }
 
   const hasUnsavedChanges: boolean = useMemo(
     (): boolean => JSON.stringify(course) !== JSON.stringify(savedCourse),
@@ -151,6 +177,12 @@ export function CourseEditor({
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, [save, hasUnsavedChanges]);
+
+  /** The preview shows the saved course, so opening it saves first. */
+  async function selectTab(next: EditorTab): Promise<void> {
+    if (next === 'preview' && hasUnsavedChanges && !(await save())) return;
+    setTab(next);
+  }
 
   async function exportAs(standard: string): Promise<void> {
     if (hasUnsavedChanges && !(await save())) {
@@ -289,19 +321,44 @@ export function CourseEditor({
         >
           Save
         </button>
-        {EXPORT_BUTTONS.map(({ standard, label }) => (
-          <button
-            key={standard}
-            type="button"
-            onClick={(): void => void exportAs(standard)}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100"
+        <label className="flex items-center gap-2 text-sm">
+          <span className="sr-only">Export format</span>
+          <select
+            value={exportStandard}
+            onChange={(event): void => setExportStandard(event.target.value)}
+            className="rounded-md border border-slate-300 bg-white px-2 py-1.5"
           >
-            {label}
-          </button>
-        ))}
+            {EXPORT_OPTIONS.map(({ standard, label }) => (
+              <option key={standard} value={standard}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          onClick={(): void => void exportAs(exportStandard)}
+          disabled={status.kind === 'saving'}
+          className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100 disabled:opacity-50"
+        >
+          Export
+        </button>
       </header>
-      <div className="grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[16rem_minmax(0,1fr)_minmax(0,28rem)]">
-        <aside>
+      <EditorTabs
+        selected={tab}
+        onSelect={(next): void => void selectTab(next)}
+      />
+      <div
+        className={`grid flex-1 grid-cols-1 gap-4 p-4 ${
+          previewOpen
+            ? 'lg:grid-cols-[16rem_minmax(0,1fr)_minmax(0,28rem)]'
+            : 'lg:grid-cols-[16rem_minmax(0,1fr)_3rem]'
+        }`}
+      >
+        <aside
+          id="editor-edit-area"
+          className={tab === 'edit' ? '' : 'hidden lg:block'}
+        >
           <OutlinePanel
             course={course}
             selectedPageId={selectedPageId}
@@ -331,7 +388,7 @@ export function CourseEditor({
             onInsert={insertIntoPage}
           />
         </aside>
-        <main>
+        <main className={tab === 'edit' ? '' : 'hidden lg:block'}>
           <PagePanel
             projectId={projectId}
             page={selectedPage}
@@ -382,6 +439,9 @@ export function CourseEditor({
         <PreviewPane
           previewUrl={previewUrl}
           hasUnsavedChanges={hasUnsavedChanges}
+          open={previewOpen}
+          onToggle={togglePreview}
+          shownOnSmallScreens={tab === 'preview'}
         />
       </div>
     </div>
