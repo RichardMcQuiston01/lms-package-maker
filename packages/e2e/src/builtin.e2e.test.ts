@@ -2,7 +2,13 @@ import { expect } from 'bun:test';
 import { unzipSync } from 'fflate';
 import type { Browser, BrowserContext, Page } from 'playwright-core';
 import { e2eTest, launchBrowser, startApp, type RunningApp } from './appServer';
-import { createCourse, editAndPreview, exportPackage, save } from './flows';
+import {
+  createCourse,
+  editAndPreview,
+  exportPackage,
+  openSection,
+  save,
+} from './flows';
 
 const TINY_PNG: Buffer = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -43,6 +49,7 @@ e2eTest(
       await editAndPreview(page, 'Welcome to safety training');
 
       // media: a real image is accepted, text pretending to be a PNG is not
+      await openSection(page, 'Media');
       await page.getByLabel('Choose files to upload').setInputFiles([
         { name: 'dot.png', mimeType: 'image/png', buffer: TINY_PNG },
         {
@@ -75,6 +82,7 @@ e2eTest(
         .fill('Where is a hard hat worn?');
       await page.getByLabel('Question 1 choice 1 text').fill('On site');
       await page.getByLabel('Question 1 choice 2 text').fill('At home');
+      await openSection(page, 'Completion');
       await page
         .getByLabel('Complete when the learner passes the quiz')
         .check();
