@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { cp, readdir, rm } from 'node:fs/promises';
+import { cp, lstat, mkdir, readdir, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 const desktopDirectory: string = path.resolve(import.meta.dir, '..');
@@ -15,12 +15,27 @@ if (!existsSync(path.join(standalone, 'apps', 'web', 'server.js'))) {
 }
 await rm(target, { recursive: true, force: true });
 // dereference: a workspace install links packages; the copy must hold real files.
-await cp(standalone, target, { recursive: true, dereference: true });
+const skipped: string[] = [];
+await copyTree(standalone, target, skipped);
 await cp(statics, path.join(target, 'apps', 'web', '.next', 'static'), {
   recursive: true,
   dereference: true,
 });
 await hoistPackages(target);
+for (const required of ['next', 'react', 'styled-jsx', '@prisma/client']) {
+  if (
+    !existsSync(path.join(target, 'node_modules', required, 'package.json'))
+  ) {
+    throw new Error(
+      `${required} is missing from ${path.join(target, 'node_modules')}. Links that could not be copied: ${skipped.join('; ') || 'none'}`
+    );
+  }
+}
+if (skipped.length > 0) {
+  console.warn(
+    `skipped ${skipped.length} unreadable link(s): ${skipped.join('; ')}`
+  );
+}
 console.log(`web app copied to ${target}`);
 
 /**
@@ -60,5 +75,45 @@ async function hoistPackages(root: string): Promise<void> {
     if (name !== '@richardmcquiston01') {
       await rm(path.join(appModules, name), { recursive: true, force: true });
     }
+  }
+}
+
+/** Copies a tree, following links. A link that cannot be read is recorded and skipped. */
+async function copyTree(
+  source: string,
+  destination: string,
+  skipped: string[]
+): Promise<void> {
+  let resolved: string = source;
+  try {
+    if ((await lstat(source)).isSymbolicLink()) {
+      resolved = await realpath(source);
+    }
+  } catch (error: unknown) {
+    skipped.push(
+      `${source} (${error instanceof Error ? error.message : String(error)})`
+    );
+    return;
+  }
+  let isDirectory: boolean;
+  try {
+    isDirectory = (await lstat(resolved)).isDirectory();
+  } catch (error: unknown) {
+    skipped.push(
+      `${source} (${error instanceof Error ? error.message : String(error)})`
+    );
+    return;
+  }
+  if (!isDirectory) {
+    await cp(resolved, destination);
+    return;
+  }
+  await mkdir(destination, { recursive: true });
+  for (const name of await readdir(resolved)) {
+    await copyTree(
+      path.join(resolved, name),
+      path.join(destination, name),
+      skipped
+    );
   }
 }
