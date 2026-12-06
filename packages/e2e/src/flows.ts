@@ -13,6 +13,16 @@ export async function createCourse(
   await page.waitForURL(/\/projects\//);
 }
 
+/** Opens a section of the editor's side panel (they start folded) unless it is already open. */
+export async function openSection(page: Page, title: string): Promise<void> {
+  const section = page.locator('details', {
+    has: page.getByRole('heading', { name: title }),
+  });
+  if ((await section.getAttribute('open')) === null) {
+    await page.getByRole('heading', { name: title }).click();
+  }
+}
+
 export async function save(page: Page): Promise<void> {
   await page.keyboard.press('Control+s');
   await page.getByRole('status').filter({ hasText: 'Saved' }).waitFor();

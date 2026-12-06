@@ -6,6 +6,7 @@ import {
   type CourseModel,
 } from '@richardmcquiston01/lms-package-maker-model';
 import { useMemo, type ReactNode } from 'react';
+import { SettingsSection } from './SettingsSection';
 
 interface AccessibilityPanelProps {
   readonly course: CourseModel;
@@ -30,13 +31,14 @@ export function AccessibilityPanel({
   ).length;
   const warningCount: number = issues.length - errorCount;
   return (
-    <section
-      aria-label="Accessibility"
-      className="mt-6 border-t border-slate-200 pt-4"
+    <SettingsSection
+      title="Accessibility"
+      summary={
+        issues.length === 0
+          ? 'No problems'
+          : `${errorCount} errors, ${warningCount} warnings`
+      }
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wide opacity-70">
-        Accessibility
-      </h2>
       <p role="status" className="mt-2 text-xs text-slate-600">
         {issues.length === 0
           ? 'No problems found in the page content.'
@@ -78,6 +80,6 @@ export function AccessibilityPanel({
         This finds what can be seen in the page HTML. It does not replace
         testing with a screen reader or keyboard.
       </p>
-    </section>
+    </SettingsSection>
   );
 }

@@ -6,6 +6,7 @@ import type {
   SequencingMode,
 } from '@richardmcquiston01/lms-package-maker-model';
 import type { ReactNode } from 'react';
+import { SettingsSection } from './SettingsSection';
 
 interface SequencingSettingsProps {
   readonly course: CourseModel;
@@ -39,13 +40,14 @@ export function SequencingSettings({
   const current: SequencingMode | undefined = course.sequencing?.mode;
   const moduleCount: number = course.modules.length;
   return (
-    <section
-      aria-label="Sequencing"
-      className="mt-6 border-t border-slate-200 pt-4"
+    <SettingsSection
+      title="Sequencing (SCORM 2004)"
+      summary={
+        current === undefined
+          ? 'One unit'
+          : (MODES.find((mode) => mode.value === current)?.label ?? current)
+      }
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wide opacity-70">
-        Sequencing (SCORM 2004)
-      </h2>
       <label className="mt-2 flex items-start gap-2 text-sm">
         <input
           type="radio"
@@ -80,6 +82,6 @@ export function SequencingSettings({
           </span>
         )}
       </p>
-    </section>
+    </SettingsSection>
   );
 }

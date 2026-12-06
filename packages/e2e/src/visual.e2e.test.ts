@@ -1,7 +1,7 @@
 import { expect } from 'bun:test';
 import type { Browser, Page } from 'playwright-core';
 import { e2eTest, launchBrowser, startApp, type RunningApp } from './appServer';
-import { createCourse, pageHtml, save, showView } from './flows';
+import { createCourse, openSection, pageHtml, save, showView } from './flows';
 
 const TINY_PNG: Buffer = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
@@ -66,6 +66,7 @@ e2eTest(
       // sent in the same instant still sees the old selection.
       await page.waitForTimeout(250);
       await page.keyboard.press('Enter');
+      await openSection(page, 'Media');
       await page
         .getByLabel('Choose files to upload')
         .setInputFiles([

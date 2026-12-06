@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { SettingsSection } from './SettingsSection';
 import type { MediaJson } from '../lib/api/mediaHandlers';
 import { deleteMediaRequest, uploadMediaRequest } from '../lib/apiClient';
 import { formatFileSize, mediaSnippet } from '../lib/htmlSnippets';
@@ -65,10 +66,10 @@ export function MediaPanel({
   }
 
   return (
-    <section aria-label="Media" className="mt-6 border-t border-slate-200 pt-4">
-      <h2 className="text-sm font-semibold uppercase tracking-wide opacity-70">
-        Media
-      </h2>
+    <SettingsSection
+      title="Media"
+      summary={`${media.length} ${media.length === 1 ? 'file' : 'files'}`}
+    >
       <input
         ref={fileInput}
         type="file"
@@ -185,6 +186,6 @@ export function MediaPanel({
           ))}
         </ul>
       )}
-    </section>
+    </SettingsSection>
   );
 }
