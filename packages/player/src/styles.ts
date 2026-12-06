@@ -52,7 +52,7 @@ a { color: var(--link); }
 .lpm-nav button[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
 .lpm-main { padding: 1.5rem 2rem; max-width: 60rem; }
 .lpm-main:focus { outline: none; }
-.lpm-main progress { width: 100%; height: .5rem; }
+.lpm-main progress { width: 100%; height: .5rem; accent-color: var(--accent); }
 .lpm-page img, .lpm-page video { max-width: 100%; height: auto; }
 .lpm-page audio { width: 100%; }
 .lpm-page table { border-collapse: collapse; max-width: 100%; }
@@ -63,7 +63,7 @@ a { color: var(--link); }
 .lpm-points, .lpm-hint { font-weight: 400; font-size: .85rem; color: var(--muted); }
 .lpm-hint { display: block; margin-bottom: .25rem; }
 .lpm-choice { display: flex; gap: .5rem; align-items: flex-start; padding: .25rem 0; min-height: 1.5rem; cursor: pointer; }
-.lpm-choice input { margin-top: .35rem; }
+.lpm-choice input { margin-top: .35rem; accent-color: var(--accent); }
 .lpm-question.is-correct { border-color: var(--ok); border-width: 2px; }
 .lpm-question.is-wrong { border-color: var(--bad); border-width: 2px; }
 .lpm-feedback { font-weight: 600; margin: .5rem 0 0; }
