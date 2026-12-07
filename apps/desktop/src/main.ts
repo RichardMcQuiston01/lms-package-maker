@@ -114,6 +114,7 @@ async function start(): Promise<void> {
     minHeight: 600,
     show: false,
     title: 'LMS Package Maker',
+    icon: path.join(app.getAppPath(), 'build-resources', 'icon.png'),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

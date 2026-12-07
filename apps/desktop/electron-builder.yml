@@ -7,6 +7,7 @@ directories:
 files:
   - dist/**/*
   - package.json
+  - build-resources/icon.png
   - '!**/*.map'
 # The built web app (Next standalone output) travels beside the program, not in
 # the archive, so it can be run by a separate Node process.
@@ -16,6 +17,7 @@ extraResources:
 afterPack: scripts/afterPack.cjs
 asar: true
 win:
+  icon: build-resources/icon.ico
   target:
     - target: nsis
       arch:
@@ -26,6 +28,7 @@ nsis:
   perMachine: false
   include: build-resources/installer.nsh
 linux:
+  icon: build-resources/icon.png
   target:
     - dir
   category: Education
