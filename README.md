@@ -25,7 +25,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [ROADMAP.md]
 
 - [Bun](https://bun.sh) 1.4+ (workspaces, tests)
 - Node.js 22+
-- PostgreSQL 16+ (Prisma)
+- PostgreSQL 16+ (Prisma) for the web app and Docker; the [desktop app](#desktop-app) needs no database
 
 ### Installation
 
@@ -92,7 +92,7 @@ bun run typecheck   # packages and web app
 cd apps/web && bunx prisma migrate dev && bun run dev
 ```
 
-Open http://localhost:3000, create a course, edit its pages, watch the preview, then export SCORM 1.2, SCORM 2004, xAPI, cmi5, AICC or HTML5 from the toolbar. Exports are also kept under `LMS_DATA_DIR`.
+Open http://localhost:3000 and create a course (blank, or from a template). The settings on the left are an accordion: one section open at a time (Pages, Theme, Completion, Media, Sequencing, Accessibility, ...), so there is less scrolling. The right side has **Edit** and **Preview** tabs, and the preview can be collapsed to the right edge of the window. When you are ready, pick a format in the **Export format** list (SCORM 1.2, SCORM 2004, xAPI, cmi5, AICC or HTML5) and press **Export**. Exports are also kept under `LMS_DATA_DIR`.
 
 The database tests need `DATABASE_URL` pointing at a migrated PostgreSQL database; without it they are skipped locally, and CI provides one.
 
@@ -105,7 +105,10 @@ bun run desktop        # build everything and start the app
 bun run desktop:dist   # build a Windows installer into apps/desktop/release
 ```
 
-The installer is built by the "Desktop installer" workflow on a Windows runner and is **not code signed**, so Windows SmartScreen will warn before running it. The Windows installer has not been run on a real Windows machine. The last installer page has a checked "Donate" box that opens the Ko-fi page when you click Finish.
+- **Data.** Courses, media and exports live in the app's `data` folder inside the per-user application data folder (on Windows, `%APPDATA%`), so uninstalling the app leaves your courses in place.
+- **Installer.** The "Desktop installer" workflow builds the Windows installer on a Windows runner; download it from the workflow run's artifacts (it also runs for tags starting with `v`). It is **not code signed**, so Windows SmartScreen will warn before running it. The last installer page has a checked "Donate" box that opens the Ko-fi page when you click Finish.
+- **Not yet checked.** The installer has not been run on a real Windows machine, and the app has only been run on Linux here.
+- **Settings.** The app sets `LMS_STORAGE=files`, `IDENTITY_PROVIDER=single-user` and `LMS_ALLOWED_HOSTS` itself; a `DATABASE_URL` in your environment is ignored.
 
 ### Visual page editor
 
@@ -226,7 +229,7 @@ The app asks one question of whatever signs people in: *who is this request from
 | --- | --- | --- |
 | `builtin` (default) | You run the app on its own and want simple email and password accounts | `ALLOW_SIGN_UP` |
 | `header` | A login proxy (oauth2-proxy, Authelia, an SSO ingress, ...) in front of the app already authenticates people | `IDENTITY_PROXY_SECRET` (required), `IDENTITY_USER_HEADER`, `IDENTITY_NAME_HEADER`, `IDENTITY_EMAIL_HEADER`, `IDENTITY_SECRET_HEADER`, `IDENTITY_SIGN_IN_URL`, `IDENTITY_SIGN_OUT_URL` |
-| `single-user` | One person runs the app on their own machine (for example a desktop build) | `SINGLE_USER_NAME`; in production also `IDENTITY_SINGLE_USER_ACKNOWLEDGED=true` |
+| `single-user` | One person runs the app on their own machine (the desktop app uses it) | `SINGLE_USER_NAME`; in production also `IDENTITY_SINGLE_USER_ACKNOWLEDGED=true` |
 
 Courses belong to the id the provider returns. The app never looks inside an id, so a host can use whatever it already has; it only checks that the id is 1 to 255 characters without control characters. With any provider other than `builtin`, the app's own sign-in, sign-up and sign-out pages and routes are off (they answer 404).
 
