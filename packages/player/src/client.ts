@@ -342,6 +342,10 @@ async function start(): Promise<void> {
 
   // ---- pages ------------------------------------------------------------
 
+  const previousButton: HTMLButtonElement | null =
+    document.querySelector<HTMLButtonElement>('[data-action="prev"]');
+  const nextButton: HTMLButtonElement | null =
+    document.querySelector<HTMLButtonElement>('[data-action="next"]');
   const show = (index: number): void => {
     current = index;
     visited[index] = true;
@@ -365,9 +369,23 @@ async function start(): Promise<void> {
     }
     persist();
     report('setProgress', activeRuntime.setProgress(seenCount / pages.length));
+    const isModule: boolean = config.unit === 'module';
+    if (isModule) {
+      // The LMS moves between modules, so these stop at the module's ends.
+      if (previousButton !== null) {
+        previousButton.disabled = index === 0;
+      }
+      if (nextButton !== null) {
+        nextButton.disabled = index === pages.length - 1;
+      }
+    }
     if (config.completion === 'viewAll' && seenCount === pages.length) {
       report('complete', activeRuntime.complete());
-      showStatus('Course complete.');
+      showStatus(
+        isModule
+          ? 'Module complete. Use your LMS to go to the next module.'
+          : 'Course complete.'
+      );
     } else {
       showStatus(`Page ${index + 1} of ${pages.length}`);
     }
