@@ -150,7 +150,8 @@ export function buildSequencedManifest(
       if (mode === 'locked' && index < lastIndex) {
         rules.push(`<imsss:sequencingRules>
             <imsss:preConditionRule>
-              <imsss:ruleConditions>
+              <imsss:ruleConditions conditionCombination="any">
+                <imsss:ruleCondition condition="activityProgressKnown" operator="not"/>
                 <imsss:ruleCondition condition="completed" operator="not"/>
               </imsss:ruleConditions>
               <imsss:ruleAction action="stopForwardTraversal"/>

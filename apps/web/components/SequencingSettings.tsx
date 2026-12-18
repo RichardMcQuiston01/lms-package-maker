@@ -28,7 +28,7 @@ const MODES: readonly { value: SequencingMode; label: string; help: string }[] =
     {
       value: 'locked',
       label: 'Locked until complete',
-      help: 'Nobody moves past a module until it is complete; a quiz module must be passed.',
+      help: 'The LMS contents list stays locked past a module until it is complete; a quiz module must be passed. Some LMSs still let the Next button skip ahead.',
     },
   ];
 
