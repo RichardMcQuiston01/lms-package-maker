@@ -31,7 +31,7 @@ HTML5 and SCORM 1.2 import today.
 ## M3 – Modern standards
 
 - [x] SCORM 2004 4th Edition export (single SCO by default, pass mark)
-- [x] SCORM 2004 sequencing and navigation (one SCO per module; free, ordered or locked; schema-checked, not yet run on a real LMS)
+- [x] SCORM 2004 sequencing and navigation (one SCO per module; free, ordered or locked; schema-checked and tried on SCORM Cloud; locked stops the contents list but not the LMS Next button)
 - [x] xAPI (TinCan) export: statements and State API progress
 - [x] cmi5 export (one AU; launch, token fetch, launch data, statement rules)
 

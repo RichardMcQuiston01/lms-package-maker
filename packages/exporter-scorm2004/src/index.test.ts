@@ -377,6 +377,11 @@ describe('sequencing: one SCO per module', () => {
     expect(count(lockedManifest, 'condition="completed" operator="not"')).toBe(
       2
     );
+    // A module nobody has opened yet blocks too, or it could be skipped.
+    expect(
+      count(lockedManifest, 'condition="activityProgressKnown" operator="not"')
+    ).toBe(2);
+    expect(count(lockedManifest, 'conditionCombination="any"')).toBe(2);
     // The last item carries no rule: it is where the learner ends up.
     const lastItem: string = lockedManifest.slice(
       lockedManifest.indexOf('<item identifier="ITEM-1_weird_id___more-3"')
