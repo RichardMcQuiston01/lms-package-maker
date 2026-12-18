@@ -29,6 +29,12 @@ export interface PlayerConfig {
   readonly runtimeApi?: 'scorm2004' | 'xapi' | 'cmi5' | 'aicc';
   /** The course as an xAPI Activity; present for xAPI packages. */
   readonly xapi?: { readonly activityId: string };
+  /**
+   * `module` when the page is one module of a larger course (SCORM 2004
+   * sequencing): the LMS moves between modules, so the page says "module"
+   * and its Next and Previous stay inside the module.
+   */
+  readonly unit?: 'module';
   /** Course language, used to label the xAPI activity name. */
   readonly language?: string;
 }

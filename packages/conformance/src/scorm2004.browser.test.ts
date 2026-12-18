@@ -344,7 +344,20 @@ describe('sequenced SCORM 2004 package: one SCO per module', () => {
       const frame: FrameLocator = page.frameLocator('#f');
       expect(await frame.locator('.lpm-page').count()).toBe(2);
       expect((await data(page))['cmi.completion_status']).toBe('incomplete');
+      // The LMS moves between modules, so the buttons stop at this module's ends.
+      expect(await frame.locator('[data-action="prev"]').isDisabled()).toBe(
+        true
+      );
+      expect(await frame.locator('[data-action="next"]').isDisabled()).toBe(
+        false
+      );
       await frame.locator('[data-action="next"]').click();
+      expect(await frame.locator('[data-action="next"]').isDisabled()).toBe(
+        true
+      );
+      expect(await frame.locator('#lpm-status').textContent()).toContain(
+        'Module complete'
+      );
       await leave(page);
       const values = await data(page);
       expect(values['cmi.completion_status']).toBe('completed');

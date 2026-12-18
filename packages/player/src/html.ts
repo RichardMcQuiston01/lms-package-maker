@@ -12,6 +12,8 @@ import { renderPageQuestions } from './questionsHtml.js';
 import { buildPlayerCss } from './styles.js';
 
 export interface PlayerOptions {
+  /** Set for a page that is one module of a larger course (see `PlayerConfig.unit`). */
+  readonly unit?: 'module';
   /** Extra files for the package, such as uploaded media. Paths start with `media/`. */
   readonly assets?: ReadonlyMap<string, Uint8Array>;
   /** Makes the runtime try this LMS API first (see `PlayerConfig.runtimeApi`). */
@@ -158,6 +160,7 @@ function renderPlayerPage(course: CourseModel, options: PlayerOptions): string {
     ),
     completion: course.completion.kind,
     quiz: buildQuizConfig(course),
+    ...(options.unit === undefined ? {} : { unit: options.unit }),
     ...(options.runtimeApi === undefined
       ? {}
       : { runtimeApi: options.runtimeApi }),
@@ -302,7 +305,10 @@ export function buildModulePlayerFiles(
     files.set(
       modulePagePath(moduleIndex),
       encoder.encode(
-        renderPlayerPage(moduleSlice(course, moduleIndex), options)
+        renderPlayerPage(moduleSlice(course, moduleIndex), {
+          ...options,
+          unit: 'module',
+        })
       )
     );
   });

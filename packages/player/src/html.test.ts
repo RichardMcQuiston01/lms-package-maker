@@ -259,6 +259,22 @@ describe('themes', () => {
     expect(css).not.toContain('#1d4ed8');
   });
 
+  test('a module page says it is one module; a whole-course page does not', () => {
+    const modulePages = buildModulePlayerFiles(sampleCourse);
+    const wholeCourse = buildPlayerFiles(sampleCourse);
+    expect(modulePages.ok && wholeCourse.ok).toBe(true);
+    if (modulePages.ok && wholeCourse.ok) {
+      const decoder: TextDecoder = new TextDecoder();
+      const modulePage: string = decoder.decode(
+        modulePages.value.get('module-1.html')
+      );
+      expect(modulePage).toContain('"unit":"module"');
+      expect(decoder.decode(wholeCourse.value.get('index.html'))).not.toContain(
+        '"unit"'
+      );
+    }
+  });
+
   test('the theme reaches every module of a sequenced course', () => {
     const course: CourseModel = {
       ...sampleCourse,
